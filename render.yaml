@@ -8,11 +8,7 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PACKY_BASE_URL
-        value: https://packy.gg
-      - key: PACKY_API_KEY
-        sync: false
-      - key: PACKY_CUSTOM_KEY
+      - key: RBXWIN_API_KEY
         sync: false
       - key: APP_URL
         sync: false

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, Fragment } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -6,10 +6,8 @@ import {
   Link,
   NavLink,
   Navigate,
-  useLocation,
-  useParams
-} from 'react-router-dom';
-import { AssetSyncModal, PackArt } from './components/CardArt';
+  useLocation
+} from "react-router-dom";
 
 export const I = {
   name: "MAX",
@@ -19,8 +17,9 @@ export const I = {
   x: "https://x.com/MAX_Degens",
   xHandle: "@MAX_Degens",
   discord: "https://discord.gg/8qF2S3YzeP",
-  packy: "https://packy.gg/?r=MAXS",
-  tagline: "Official Community Hub for packy.gg",
+  rbxwin: "https://rbxwin.gg/lb/maxs",
+  rbxwinSite: "https://rbxwin.gg",
+  tagline: "Official Community Hub for rbxwin.gg",
   followers: "2,000+"
 };
 
@@ -38,110 +37,119 @@ export interface SiteInfo {
 }
 
 export const Be: Record<string, SiteInfo> = {
-  packy: {
-    key: "packy",
-    name: "packy.gg",
-    url: "https://packy.gg/?r=MAXS",
-    logo: "/img/image-8.png",
+  rbxwin: {
+    key: "rbxwin",
+    name: "rbxwin.gg",
+    url: "https://rbxwin.gg/lb/maxs",
+    logo: "",
     accent: "#0084FF",
     accentInk: "#00142B",
-    unit: "$",
-    fan: ["/img/moonshine_kQTGwZ0AM.png", "/img/Mega_vault_tBtgVyFSL.png", "/img/temple_run_a88GzufHW.png"],
-    fanKind: "packs",
-    blurb: "$100 Leaderboard (25% NGR funded by Packy). 0.5% instant rakeback, 4–10% lossback, and VIP Transfer with physical Pokémon card shipments."
-  },
-  rain: {
-    key: "rain",
-    name: "rain.gg",
-    url: "https://rain.gg/r/Maxs",
-    logo: "/img/IMG_eb918c47-61dd-480d-92d5-29d6010d1c08.png",
-    accent: "#0084FF",
-    accentInk: "#00142B",
-    unit: "$",
-    fan: ["/img/rain.png", "/img/drizzle.png", "/img/jelly.png"],
-    fanKind: "cases",
-    blurb: "3 Free Cases on Signup + 5% Extra Deposit Bonus with code Maxs. Open CS2 & Crypto cases instantly!"
+    unit: "robux",
+    fan: ["/img/sr-1.webp", "/img/sr-2.webp", "/img/sr-3.webp"],
+    fanKind: "tiles",
+    blurb:
+      "Official MAXS Robux Leaderboard on RbxWin! Open Roblox cases, battle live in Case Battles, and play Upgrader, Mines, Chicken, Keno, Limbo, Coinflip & Blackjack under code MAXS."
   }
 };
 
-export const xr = ["packy", "rain"];
+export const xr = ["rbxwin"];
 
 export const iv = [
-  { x: "1×", edge: "Packs & Battles (100% Weight)", rtp: "Standard wagering weight", note: "Pokémon mystery packs and player battles count 1.0x" },
-  { x: "0.5×", edge: "Keno & Upgrader (50% Weight)", rtp: "On-site Endpoint 2 rule", note: "Packy LB: Keno and Upgrader wagers weighted at 0.5x" },
-  { x: "0.5%", edge: "Instant Rakeback", rtp: "Instant Return", note: "Earn 0.5% back on all wagers" },
-  { x: "4–10%", edge: "Weekly Lossback", rtp: "Safety Net", note: "Lossback paid weekly via Discord" }
+  {
+    x: "1×",
+    edge: "Cases, Case Battles & Originals",
+    rtp: "Settled Bets ≥ 1.25×",
+    note: "Case Battles always count (unless cancelled); other bets count at ≥ 1.25×"
+  },
+  {
+    x: "0.2×",
+    edge: "Blackjack (20% Weight)",
+    rtp: "1/5th of Stake",
+    note: "Blackjack bets count one-fifth of their settled stake"
+  },
+  {
+    x: "0×",
+    edge: "Pushes & Under 1.25×",
+    rtp: "Excluded",
+    note: "Pushes and wins or cash-outs below 1.25× count nothing"
+  },
+  {
+    x: "Auto",
+    edge: "Robux Prize Payouts",
+    rtp: "RbxWin Balance",
+    note: "Credited automatically after the race ends (unless paid by streamer)"
+  }
 ];
 
 export const av = [
   {
-    id: "rain-free-cases",
-    title: "Three Free Cases on Signup",
-    line: "Code Maxs unlocks 3 instant welcome cases",
-    body: "Register on rain.gg using referral code Maxs to receive 3 free welcome cases immediately with no deposit required. Open them to win CS2 skins, knives, gloves, and instant crypto rewards!",
-    tag: "3 Free Cases"
+    id: "rbx-lb",
+    title: "Official MAXS Robux Leaderboard",
+    line: "Live standings synced every 30s • Robux + USD value",
+    body: "Every eligible wager made under code MAXS on rbxwin.gg counts automatically toward the live MAXS leaderboard. Climb the top places to claim your share of the Robux prize pool!",
+    tag: "Live Robux Race"
   },
   {
-    id: "rain-depo-bonus",
-    title: "5% Extra Deposit Bonus",
-    line: "5% cash bonus added to every single deposit",
-    body: "Fund your rain.gg account with code Maxs and receive an additional 5% bonus credited straight to your balance on top of every crypto and card deposit.",
-    tag: "5% Depo Bonus"
+    id: "rbx-cases",
+    title: "Roblox Cases & Live Case Battles",
+    line: "100% wager weight on Case Openings & Battles",
+    body: "Unbox Roblox limiteds in Cases or go head-to-head against other players in live Case Battles. Every settled Case Battle counts in full, win or lose (unless cancelled and refunded).",
+    tag: "Cases & Battles"
   },
   {
-    id: "packy-vip-transfer",
-    title: "Packy VIP Transfer & Pokémon Cards",
-    line: "10% weekly deposit bonus • up to 15% lossback • physical cards",
-    body: "Transfer your high-roller status to packy.gg under code Max. Reach $10k wager to complete full VIP transfer. At $25k wager, get an authentic Pokémon card shipped to you (cards scale higher the more you wager)!",
-    tag: "Packy VIP Transfer"
+    id: "rbx-originals",
+    title: "RbxWin Originals Suite",
+    line: "Upgrader • Mines • Chicken • Slide • Keno • Limbo • Coinflip",
+    body: "Play fast, provably fair RbxWin Originals under code MAXS. Settled bets count full stake (excluding pushes or wins/cash-outs under 1.25×; Blackjack counts 1/5th of stake).",
+    tag: "Originals"
   },
   {
-    id: "packy-lb",
-    title: "Packy $100 Leaderboard (25% NGR)",
-    line: "1st: $50 · 2nd: $30 · 3rd: $20 • 0.5x Keno/Upgrader",
-    body: "$100 leaderboard fully funded by Packy with 25% NGR. Wagers tracked directly on-site (Endpoint 2) with 0.5x weighting for Keno and Upgrader games. Top 3 take $50, $30, and $20.",
-    tag: "$100 Packy Race"
+    id: "rbx-payouts",
+    title: "Fast Robux Leaderboard Payouts",
+    line: "Direct balance credit when the timer ends",
+    body: "When RbxWin funds the leaderboard, prizes are credited straight into winners' RbxWin balances shortly after the race ends—no manual claim ticket required!",
+    tag: "Auto Payouts"
   },
   {
-    id: "packy-rakeback",
-    title: "0.5% Rakeback on Wager",
-    line: "Instant 0.5% return on every single pack & bet",
-    body: "Funded directly by Packy for our players. Earn 0.5% instant cash rakeback on all eligible wager volume made under code Max.",
-    tag: "0.5% Rakeback"
+    id: "rbx-daily",
+    title: "RbxWin Rewards & Daily Races",
+    line: "Stack site-wide RbxWin rewards on top of Code MAXS",
+    body: "Combine your MAXS affiliate leaderboard progress with RbxWin's built-in Rewards hub and Daily Races for extra Robux value on every session.",
+    tag: "Daily Perks"
   },
   {
-    id: "packy-lossback",
-    title: "4% – 10% Lossback Bonus",
-    line: "Weekly safety net on net losses",
-    body: "Claim 4% to 10% lossback every week on packy.gg net losses. Paid directly to your account or wallet via our Discord support.",
-    tag: "4-10% Lossback"
+    id: "rbx-community",
+    title: "Kick Stream & Discord Giveaways",
+    line: "Live code MAXS sessions & community drops",
+    body: "Join the MAX Degens Discord and tune into live RbxWin streams on Kick for community events, live case battles, and exclusive viewer giveaways.",
+    tag: "Community Drops"
   }
 ];
 
 export const maxFaq = [
   {
-    q: "What rewards do I get on packy.gg with code Max?",
-    a: "When you sign up on packy.gg with affiliate code 'Max', you get instant access to the $100 Leaderboard (25% NGR), 0.5% instant cash rakeback, 4%–10% weekly lossback, and Pokémon card VIP transfers!"
+    q: "How do I join the MAXS Leaderboard on RbxWin?",
+    a: "Sign up on rbxwin.gg using affiliate code 'MAXS' (or redeem code MAXS on your account). Every eligible bet you settle automatically counts toward our live leaderboard at rbxwin.gg/lb/maxs!"
   },
   {
-    q: "How do I claim my 0.5% instant rakeback and weekly lossback?",
-    a: "Simply wager on packy.gg under code 'Max'. 0.5% rakeback is automatically earned on every eligible wager, and weekly lossback (4%–10%) is distributed directly via our Discord support!"
+    q: "How are wagers counted toward the RbxWin leaderboard?",
+    a: "A settled bet counts its stake, win or lose. Pushes and wins or cash-outs under 1.25× count nothing. Case Battles always count (win or lose) unless cancelled and refunded. Blackjack counts one-fifth (20%) of its stake."
   },
   {
-    q: "What affiliate code should I use?",
-    a: "Always use code 'Max' on packy.gg to ensure your wagers are tracked for the $100 leaderboard, rakeback, and physical Pokémon card rewards."
+    q: "What currency are leaderboard wagers and prizes shown in?",
+    a: "All RbxWin leaderboard pools, wagers, and prizes are denominated in Robux (R$), with the live US dollar ($) equivalent displayed alongside based on RbxWin's rate."
   },
   {
-    q: "How does the packy.gg $100 leaderboard work?",
-    a: "Packy funds a $100 leaderboard with 25% NGR for players using code Max. It is hosted directly on-site using Endpoint 2, with wagers weighted 0.5x for Keno & Upgrader and 1.0x for Packs & Battles. Top 3 players split $50, $30, and $20!"
+    q: "How and when are leaderboard prizes paid out?",
+    a: "When RbxWin pays the prizes, they go directly into winners' RbxWin balances automatically shortly after the leaderboard ends. If a special event is marked as paid by the streamer, that notice is displayed clearly under the prize pool and paid out by Maxs."
   },
   {
-    q: "What is the Packy VIP Transfer and Pokémon card perk?",
-    a: "Packy offers a VIP transfer for players with code Max: 10% weekly deposit bonus, up to 15% lossback, 0.5% instant rakeback on wager, and 4%–10% lossback. Reach $10k wager to complete your transfer, and at $25k wager you get an authentic physical Pokémon card shipped to you!"
+    q: "Why do some players appear as 'Hidden' on the standings?",
+    a: "Players who have enabled a private profile on RbxWin appear as 'Hidden' without an avatar to protect their privacy, while their wagered Robux and rank are still tracked accurately."
   },
   {
-    q: "How do I claim my lossback and VIP reloads?",
-    a: "Submit a claim ticket in our Discord (https://discord.gg/8qF2S3YzeP) with your username. Approved rewards and reloads are sent straight to your account!"
+    q: "How often does the leaderboard update?",
+    a: "Standings on RbxWin are refreshed within 30 seconds, and this website syncs automatically every minute with a live second-by-second countdown."
   }
 ];
 
@@ -151,101 +159,107 @@ export const nr = (e: any, t = 0) =>
     maximumFractionDigits: t
   });
 
+export const formatUsd = (val: any, dec = 2) => {
+  const num = Number(val || 0);
+  return (
+    "$" +
+    num.toLocaleString("en-US", {
+      minimumFractionDigits: dec,
+      maximumFractionDigits: dec
+    })
+  );
+};
+
 export interface Player {
   rank: number;
   name: string;
+  hidden?: boolean;
   wagered: number;
+  wageredUsd?: number;
   prize?: number;
+  prizeUsd?: number;
   avatar: string | null;
+}
+
+export interface StreamerInfo {
+  name: string;
+  avatar: string | null;
+  kick: string;
+  code: string;
+  page: string;
 }
 
 export interface BoardData {
   site: string;
   name?: string;
-  pool: number;
-  players: Player[];
-  endsAt: number;
+  title?: string;
+  status?: string;
   live?: boolean;
+  paid?: boolean;
+  prizesPaidBy?: "rbxwin" | "streamer" | string;
+  repeats?: boolean;
+  startsAt?: number;
+  endsAt: number;
+  secondsLeft?: number;
+  fetchedAt?: number;
+  pool: number;
+  poolUsd?: number;
+  prizes?: number[];
+  currency?: string;
+  usdPer1000Robux?: number;
+  updatedAt?: string | null;
+  refreshSeconds?: number;
+  leaderboardId?: string | null;
+  streamer?: StreamerInfo;
+  players: Player[];
   lastUpdated?: number;
   source?: string;
-  weightedNote?: string;
-  ngr?: string;
-  vipTransfer?: {
-    depositBonus: string;
-    lossback: string;
-    transferWager: number;
-    pokemonCardWager?: number;
-    pokemonCardNote?: string;
-  };
+  apiError?: string;
+  loading?: boolean;
 }
 
-export const rainBoard: BoardData = {
-  site: "rain",
-  name: "rain.gg",
-  pool: 0,
-  endsAt: 0,
+export const rbxwinBoard: BoardData = {
+  site: "rbxwin",
+  name: "rbxwin.gg",
+  title: "Maxs's Leaderboard",
+  status: "live",
   live: false,
-  weightedNote: "Code Maxs • 3 Free Cases on Signup + 5% Deposit Bonus",
-  players: [
-    { rank: 1, name: "cs****99", wagered: 3420.50, prize: 0, avatar: null },
-    { rank: 2, name: "dr****77", wagered: 2640.20, prize: 0, avatar: null },
-    { rank: 3, name: "kn****01", wagered: 1850.00, prize: 0, avatar: null },
-    { rank: 4, name: "ak****bz", wagered: 1220.75, prize: 0, avatar: null },
-    { rank: 5, name: "aw****x1", wagered: 950.40, prize: 0, avatar: null },
-    { rank: 6, name: "gl****88", wagered: 720.10, prize: 0, avatar: null },
-    { rank: 7, name: "us****gg", wagered: 550.60, prize: 0, avatar: null },
-    { rank: 8, name: "m4****02", wagered: 380.25, prize: 0, avatar: null },
-    { rank: 9, name: "de****44", wagered: 240.00, prize: 0, avatar: null },
-    { rank: 10, name: "fa****90", wagered: 180.50, prize: 0, avatar: null },
-    { rank: 11, name: "hy****33", wagered: 120.90, prize: 0, avatar: null },
-    { rank: 12, name: "op****55", wagered: 90.40, prize: 0, avatar: null },
-    { rank: 13, name: "ze****71", wagered: 60.20, prize: 0, avatar: null },
-    { rank: 14, name: "sk****28", wagered: 40.15, prize: 0, avatar: null },
-    { rank: 15, name: "pr****64", wagered: 20.80, prize: 0, avatar: null }
-  ]
-};
-
-export const packyBoard: BoardData = {
-  site: "packy",
-  name: "packy.gg",
-  pool: 100,
-  endsAt: new Date("2026-11-07T01:00:00.000Z").getTime(),
-  live: true,
-  weightedNote: "Hosted on-site (Endpoint 2) • Wagers weighted 0.5x for Keno & Upgrader • 1.0x for Packs & Battles",
-  ngr: "25% NGR + $100 Leaderboard funded by Packy",
-  vipTransfer: {
-    depositBonus: "10% weekly deposit bonus",
-    lossback: "Up to 15% lossback",
-    transferWager: 10000,
-    pokemonCardWager: 25000,
-    pokemonCardNote: "At 25k wager: Random authentic Pokémon card shipped to you (cards get better the more you wager!)"
+  paid: false,
+  prizesPaidBy: "rbxwin",
+  repeats: true,
+  startsAt: 0,
+  endsAt: 0,
+  secondsLeft: 0,
+  fetchedAt: Date.now(),
+  pool: 0,
+  poolUsd: 0,
+  prizes: [],
+  currency: "Robux",
+  usdPer1000Robux: 10,
+  streamer: {
+    name: "Maxs",
+    avatar: null,
+    kick: "MAXdegens",
+    code: "MAXS",
+    page: "https://rbxwin.gg/lb/maxs"
   },
-  players: [
-    { rank: 1, name: "li****ly", wagered: 434.87, prize: 50, avatar: "https://avatars.steamstatic.com/a4427c1c1413c2c37051a580daaff94cc91da4aa_full.jpg" },
-    { rank: 2, name: "ma****er", wagered: 187.84, prize: 25, avatar: "https://ik.imagekit.io/scrkflpgw/avatars/avatar_kkbxehshxysggycyhhfyxnffeyxlykiq_SJFCvId9p.jpg" },
-    { rank: 3, name: "em****ys", wagered: 101.40, prize: 15, avatar: null },
-    { rank: 4, name: "mr****ky", wagered: 55.77, prize: 5, avatar: "https://cdn.discordapp.com/avatars/775416292194517063/d2748b40027aabd531f58d9c58fad5e0.png" },
-    { rank: 5, name: "mu****zy", wagered: 18.22, prize: 5, avatar: "https://cdn.discordapp.com/avatars/689500108844564553/a_14a37124a2a267657fc9332bf483a0d3.png" },
-    { rank: 6, name: "re****st", wagered: 14.35, prize: 0, avatar: "https://avatars.steamstatic.com/553e1f6d00620f054200e47a104dfb318747b2c7_full.jpg" },
-    { rank: 7, name: "ra****es", wagered: 2.96, prize: 0, avatar: "https://ik.imagekit.io/scrkflpgw/avatars/avatar_BanTrSKDzulj8XTG3ToFEX5A507TZ3bS_hFMVf3y2Y.jpg" },
-    { rank: 8, name: "xo****ls", wagered: 0.00, prize: 0, avatar: null }
-  ]
+  players: [],
+  loading: true
 };
 
 export const cv: Record<string, BoardData> = {
-  rain: rainBoard,
-  packy: packyBoard
+  rbxwin: rbxwinBoard
 };
 
 export const dv: any = {
   viewers: 150,
-  title: "MAX Degens Live • Code Max & Maxs"
+  title: "MAX Degens Live • RbxWin Code MAXS"
 };
 export const fv = "2,499";
 
 export const pv = [
   {
-    title: "MAX Degens High Roller Session • Code Max",
+    title: "MAX Degens High Roller Session • Code MAXS",
     start: "2026-09-18 13:26:22",
     duration: 1997000,
     views: 840,
@@ -253,23 +267,23 @@ export const pv = [
     uuid: "84d0a2832137e7ba-max-session-max"
   },
   {
-    title: "High Stakes packy.gg & rain.gg Grind • Code Max",
+    title: "High Stakes rbxwin.gg Case Battles • Code MAXS",
     start: "2026-09-16 20:15:00",
     duration: 7200000,
     views: 1420,
     thumb: "/img/stream-cover.webp",
-    uuid: "max-packy-session-code-max"
+    uuid: "max-rbxwin-session-code-maxs"
   },
   {
-    title: "Big Bonus Buys & $100 Packy Race Grind",
+    title: "Big Case Openings & MAXS Robux Race Grind",
     start: "2026-09-14 18:30:00",
     duration: 5400000,
     views: 1890,
     thumb: "/img/stream-cover.webp",
-    uuid: "max-bonus-buys-packy-race"
+    uuid: "max-cases-rbxwin-race"
   },
   {
-    title: "Weekly Boosts Drop & Community Giveaways",
+    title: "Weekly Drops & Community Giveaways",
     start: "2026-09-12 19:45:00",
     duration: 6100000,
     views: 2150,
@@ -281,7 +295,7 @@ export const pv = [
 export const hv = [
   {
     id: "clip_max_01",
-    title: "INSANE MAX WIN ON PACKY.GG",
+    title: "INSANE MAX WIN ON RBXWIN.GG",
     views: 890,
     duration: 30,
     thumb: "/img/stream-cover.webp",
@@ -290,7 +304,7 @@ export const hv = [
   },
   {
     id: "clip_max_02",
-    title: "Max Multiplier Hit on Mystery Packs",
+    title: "Huge Case Battle Pull • Code MAXS",
     views: 750,
     duration: 29,
     thumb: "/img/stream-cover.webp",
@@ -299,7 +313,7 @@ export const hv = [
   },
   {
     id: "clip_max_03",
-    title: "Massive packy.gg Run Code Max",
+    title: "Massive rbxwin.gg Upgrader Run",
     views: 620,
     duration: 31,
     thumb: "/img/stream-cover.webp",
@@ -435,49 +449,58 @@ export function kv() {
   return e;
 }
 
-export function Sv() {
-  const [e, t] = useState<Record<string, BoardData>>(() =>
-    Object.fromEntries(xr.map(n => [n, { ...cv[n], lastUpdated: Date.now() }]))
-  );
+export function Sv(): {
+  boards: Record<string, BoardData>;
+  refresh: () => void;
+} {
+  const [boards, setBoards] = useState<Record<string, BoardData>>(() => ({
+    rbxwin: { ...rbxwinBoard, lastUpdated: Date.now() }
+  }));
 
-  const fetchBoard = (r: string) => {
-    fetch(`/api/board?site=${r}`)
-      .then(l => (l.ok ? l.json() : Promise.reject()))
+  const fetchBoard = useCallback(() => {
+    fetch("/api/leaderboard")
+      .then(r => (r.ok ? r.json() : Promise.reject()))
       .then(l => {
-        if (l && l.players) {
-          t(a => ({
-            ...a,
-            [r]: {
-              ...a[r],
+        if (l && Array.isArray(l.players)) {
+          const now = Date.now();
+          setBoards(prev => ({
+            ...prev,
+            rbxwin: {
+              ...prev.rbxwin,
               ...l,
-              lastUpdated: l.lastUpdated || Date.now(),
+              site: "rbxwin",
+              fetchedAt: now,
+              lastUpdated: l.lastUpdated || now,
               players: l.players.map((s: any, u: number) => ({
                 ...s,
                 rank: s.rank ?? u + 1
               })),
-              live: l.live ?? a[r]?.live ?? false
+              live: l.status === "live" || Boolean(l.live),
+              loading: false
             }
           }));
         }
       })
-      .catch(() => {});
-  };
-
-  useEffect(() => {
-    let unmounted = false;
-    const run = () => {
-      if (unmounted) return;
-      xr.forEach(r => fetchBoard(r));
-    };
-    run();
-    const timer = setInterval(run, 10000); 
-    return () => {
-      unmounted = true;
-      clearInterval(timer);
-    };
+      .catch(() => {
+        setBoards(prev => ({
+          ...prev,
+          rbxwin: {
+            ...prev.rbxwin,
+            loading: false
+          }
+        }));
+      });
   }, []);
 
-  return e;
+  useEffect(() => {
+    fetchBoard();
+    const timer = setInterval(fetchBoard, 60000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [fetchBoard]);
+
+  return { boards, refresh: fetchBoard };
 }
 
 export function jv(e?: any) {
@@ -536,6 +559,7 @@ export function Ev({ value: e, dec: t = 0 }: { value: number; dec?: number }) {
   useEffect(() => {
     if (Pn()) return l(e);
     const i = n.current;
+    if (!i) return;
     let a: number;
     const s = () => {
       const c = performance.now(),
@@ -609,14 +633,44 @@ export const A = {
       <path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8Z" />
     </svg>
   ),
-  betzoneLogo: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>
+  robux: (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true">
+      <polygon points="12 2 20.5 7 20.5 17 12 22 3.5 17 3.5 7 12 2" />
+      <rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" stroke="none" />
     </svg>
   )
 };
 
-export function MaxDegenFigure({ className = "", alt = "MAX Crown", eager }: { className?: string; alt?: string; eager?: boolean }) {
+export function RbxWinBadge({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
+  const fontSize = size === "lg" ? "28px" : size === "sm" ? "13px" : "20px";
+  return (
+    <span
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: size === "sm" ? "4px" : "6px",
+        fontFamily: "var(--fd)",
+        fontWeight: 900,
+        fontSize,
+        letterSpacing: "-0.02em",
+        lineHeight: 1
+      }}
+    >
+      <span style={{ color: "#FFFFFF" }}>RBX</span>
+      <span style={{ color: "#38BDF8" }}>WIN</span>
+    </span>
+  );
+}
+
+export function MaxDegenFigure({
+  className = "",
+  alt = "MAX Crown",
+  eager
+}: {
+  className?: string;
+  alt?: string;
+  eager?: boolean;
+}) {
   return (
     <span className={"cat maxdegen-fig " + className}>
       <img
@@ -626,13 +680,24 @@ export function MaxDegenFigure({ className = "", alt = "MAX Crown", eager }: { c
         height="320"
         loading={eager ? "eager" : "lazy"}
         draggable="false"
-        style={{ filter: "drop-shadow(0 14px 28px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 35px rgba(247, 201, 72, 0.65))" }}
+        style={{
+          filter:
+            "drop-shadow(0 14px 28px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 35px rgba(247, 201, 72, 0.65))"
+        }}
       />
     </span>
   );
 }
 
-export function CrownFigure({ className = "", alt = "MAX Crown", eager }: { className?: string; alt?: string; eager?: boolean }) {
+export function CrownFigure({
+  className = "",
+  alt = "MAX Crown",
+  eager
+}: {
+  className?: string;
+  alt?: string;
+  eager?: boolean;
+}) {
   return (
     <span className={"cat " + className}>
       <img
@@ -648,7 +713,15 @@ export function CrownFigure({ className = "", alt = "MAX Crown", eager }: { clas
   );
 }
 
-export function PlanetSphere({ className = "", children, style }: { className?: string; children?: React.ReactNode; style?: React.CSSProperties }) {
+export function PlanetSphere({
+  className = "",
+  children,
+  style
+}: {
+  className?: string;
+  children?: React.ReactNode;
+  style?: React.CSSProperties;
+}) {
   return (
     <span className={"planet " + className} style={style}>
       <span className="planet-skin" aria-hidden="true" />
@@ -658,11 +731,49 @@ export function PlanetSphere({ className = "", children, style }: { className?: 
   );
 }
 
-export function Ge({ v: e, unit: t = "$", dec: n = 0, count: r }: { v: any; unit?: string; dec?: number; count?: boolean }) {
-  let l = r ? <Ev value={e} dec={n} /> : nr(e, n);
-  if (Number(e || 0) === 0) {
+export function Ge({
+  v: e,
+  unit: t = "robux",
+  dec: n = 0,
+  count: r,
+  usd,
+  usdDec = 2
+}: {
+  v: any;
+  unit?: string;
+  dec?: number;
+  count?: boolean;
+  usd?: number | null;
+  usdDec?: number;
+}) {
+  const numVal = Number(e || 0);
+  let l: React.ReactNode = r ? <Ev value={numVal} dec={n} /> : nr(numVal, n);
+
+  if (t === "robux") {
+    return (
+      <span className="money" style={{ gap: "0.22em" }}>
+        <span style={{ opacity: 0.92, fontWeight: 800 }}>R$</span>
+        {l}
+        {usd !== undefined && usd !== null && (
+          <small
+            style={{
+              fontSize: "0.62em",
+              opacity: 0.78,
+              marginLeft: "0.28em",
+              fontWeight: 600
+            }}
+          >
+            ({formatUsd(usd, usdDec)})
+          </small>
+        )}
+      </span>
+    );
+  }
+
+  if (numVal === 0) {
     l = n === 2 ? "00.00" : "00";
   }
+
   return t === "gem" ? (
     <span className="money gem">
       <img src="/img/gem.svg" alt="gems" width="16" height="16" />
@@ -692,23 +803,104 @@ export function Ao({ big: e, code: c }: { big?: boolean; code?: string }) {
   );
 }
 
-export function Countdown({ end: e, compact: t, live }: { end?: number; compact?: boolean; live?: boolean }) {
-  const [rem, setRem] = useState(() => (e && e > Date.now() ? Math.max(0, Math.floor((e - Date.now()) / 1000)) : 0));
+export function Countdown({
+  end: e,
+  compact: t,
+  live,
+  board,
+  onExpire
+}: {
+  end?: number;
+  compact?: boolean;
+  live?: boolean;
+  board?: BoardData;
+  onExpire?: () => void;
+}) {
+  const status = board?.status || (live ? "live" : "ended");
+  const isCountingStatus = status === "live" || status === "upcoming";
+
+  const computeRemaining = useCallback(() => {
+    if (board && typeof board.secondsLeft === "number" && board.fetchedAt) {
+      const elapsed = Math.max(0, Math.floor((Date.now() - board.fetchedAt) / 1000));
+      return Math.max(0, board.secondsLeft - elapsed);
+    }
+    const targetEnd = board?.endsAt || e || 0;
+    if (targetEnd > Date.now()) {
+      return Math.max(0, Math.floor((targetEnd - Date.now()) / 1000));
+    }
+    return 0;
+  }, [board, e]);
+
+  const [rem, setRem] = useState<number>(() => computeRemaining());
+  const expiredFiredRef = useRef(false);
 
   useEffect(() => {
-    if (!e || e <= Date.now() || !live) return;
+    const initial = computeRemaining();
+    setRem(initial);
+    expiredFiredRef.current = initial === 0;
+  }, [computeRemaining]);
+
+  useEffect(() => {
+    if (!isCountingStatus) return;
     const timer = setInterval(() => {
-      const left = Math.max(0, Math.floor((e - Date.now()) / 1000));
+      const left = computeRemaining();
       setRem(left);
+      if (left === 0 && !expiredFiredRef.current) {
+        expiredFiredRef.current = true;
+        if (onExpire) onExpire();
+      }
     }, 1000);
     return () => clearInterval(timer);
-  }, [e, live]);
+  }, [isCountingStatus, computeRemaining, onExpire]);
 
-  if (!live || !e || e <= Date.now()) {
+  if (board?.loading) {
     return (
-      <span className="cd-soon-plain" aria-label="Community Rewards">
-        <i className="dot pulse" /> Community Rewards
+      <span className="cd-soon-plain" style={{ color: "#38bdf8" }}>
+        <i className="dot live" /> Syncing RbxWin...
       </span>
+    );
+  }
+
+  if (status === "paused") {
+    if (t) {
+      return (
+        <span className="cd-soon-plain" style={{ color: "#f7c948" }}>
+          <i className="dot" style={{ background: "#f7c948" }} /> Paused
+        </span>
+      );
+    }
+    return (
+      <div className="cd-soon-wrap">
+        <div className="cd-soon-cell">
+          <b>Paused</b>
+          <small>Leaderboard</small>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isCountingStatus || rem <= 0) {
+    const label =
+      status === "ended"
+        ? board?.paid
+          ? "Ended · Paid"
+          : "Ended"
+        : "RbxWin Leaderboard";
+
+    if (t) {
+      return (
+        <span className="cd-soon-plain" aria-label={label} style={{ color: "#38bdf8" }}>
+          <i className="dot pulse" /> {label}
+        </span>
+      );
+    }
+    return (
+      <div className="cd-soon-wrap">
+        <div className="cd-soon-cell">
+          <b>{label}</b>
+          <small>Code MAXS</small>
+        </div>
+      </div>
     );
   }
 
@@ -719,22 +911,40 @@ export function Countdown({ end: e, compact: t, live }: { end?: number; compact?
   const pad = (n: number) => String(n).padStart(2, "0");
 
   if (t) {
+    const prefix = status === "upcoming" ? "Starts in " : "";
     return (
       <span className="cd-soon-plain" style={{ color: "#38bdf8" }}>
-        <i className="dot live" /> {d}d {pad(h)}h {pad(m)}m {pad(s)}s left
+        <i className="dot live" /> {prefix}
+        {d}d {pad(h)}h {pad(m)}m {pad(s)}s{status === "live" ? " left" : ""}
       </span>
     );
   }
 
   return (
-    <div className="cd-big" role="timer" aria-label="Countdown">
-      <div className="cd-cell"><span className="cd-val">{pad(d)}</span><span className="cd-lbl">Days</span></div>
+    <div
+      className="cd-big"
+      role="timer"
+      aria-label={status === "upcoming" ? "Starts in countdown" : "Ends in countdown"}
+    >
+      <div className="cd-cell">
+        <b>{pad(d)}</b>
+        <small>Days</small>
+      </div>
       <span className="cd-sep">:</span>
-      <div className="cd-cell"><span className="cd-val">{pad(h)}</span><span className="cd-lbl">Hours</span></div>
+      <div className="cd-cell">
+        <b>{pad(h)}</b>
+        <small>Hours</small>
+      </div>
       <span className="cd-sep">:</span>
-      <div className="cd-cell"><span className="cd-val">{pad(m)}</span><span className="cd-lbl">Mins</span></div>
+      <div className="cd-cell">
+        <b>{pad(m)}</b>
+        <small>Mins</small>
+      </div>
       <span className="cd-sep">:</span>
-      <div className="cd-cell"><span className="cd-val">{pad(s)}</span><span className="cd-lbl">Secs</span></div>
+      <div className="cd-cell">
+        <b>{pad(s)}</b>
+        <small>Secs</small>
+      </div>
     </div>
   );
 }
@@ -972,13 +1182,16 @@ export function Pv() {
 export function SideMenu({
   isOpen,
   onClose,
-  live
+  live,
+  code
 }: {
   isOpen: boolean;
   onClose: () => void;
   live?: boolean;
+  code?: string;
 }) {
   const loc = useLocation();
+  const activeCode = code || I.code;
 
   useEffect(() => {
     onClose();
@@ -998,7 +1211,7 @@ export function SideMenu({
     };
   }, [isOpen, onClose]);
 
-  const copyCode = (c: string = "Maxs") => {
+  const copyCode = (c: string = activeCode) => {
     if (navigator?.clipboard?.writeText) {
       navigator.clipboard.writeText(c);
     }
@@ -1068,10 +1281,10 @@ export function SideMenu({
             </span>
             <div className="side-nav-content">
               <span className="side-nav-title">
-                Leaderboards
+                Leaderboard
                 <span className="cd-soon" style={{ fontSize: "11px", background: "rgba(0,132,255,0.2)", color: "#38bdf8" }}>Live</span>
               </span>
-              <span className="side-nav-desc">Packy ($100 LB) & Rain (3 Cases)</span>
+              <span className="side-nav-desc">RbxWin Live Robux Race</span>
             </div>
           </NavLink>
 
@@ -1092,7 +1305,7 @@ export function SideMenu({
                 Rewards & Bonuses
                 <em className="new" style={{ background: "linear-gradient(135deg,#0084FF,#FF2453)", color: "#FFFFFF" }}>VIP Hub</em>
               </span>
-              <span className="side-nav-desc">VIP Transfers, Lossback & Pokémon Cards</span>
+              <span className="side-nav-desc">RbxWin Perks, Cases & Battles</span>
             </div>
           </NavLink>
 
@@ -1124,24 +1337,25 @@ export function SideMenu({
         </nav>
 
         <div className="side-quick-card" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          {}
           <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-              <span style={{ fontSize: "11px", fontWeight: 800, textTransform: "uppercase", color: "#38bdf8", display: "flex", alignItems: "center", gap: "6px" }}>
-                <img src="/img/image-8.png" alt="packy.gg" style={{ height: "14px", objectFit: "contain" }} /> packy.gg
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+              <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <RbxWinBadge size="sm" />
               </span>
-              <span style={{ fontSize: "10px", background: "#0084FF", color: "#fff", padding: "1px 6px", borderRadius: 4, fontWeight: 800 }}>$100 RACE</span>
+              <span style={{ fontSize: "10px", background: "#0084FF", color: "#fff", padding: "2px 7px", borderRadius: 4, fontWeight: 800 }}>
+                ROBUX RACE
+              </span>
             </div>
             <button
               type="button"
               className="side-code-btn"
-              onClick={() => copyCode("Max")}
-              aria-label="Copy code Max"
-              style={{ width: "100%", marginBottom: "6px" }}
+              onClick={() => copyCode(activeCode)}
+              aria-label={`Copy code ${activeCode}`}
+              style={{ width: "100%", marginBottom: "8px" }}
             >
               <span>
                 <span style={{ fontSize: "10px", opacity: 0.7, textTransform: "uppercase", display: "block" }}>Code</span>
-                <b style={{ color: "#38bdf8" }}>Max</b>
+                <b style={{ color: "#38bdf8" }}>{activeCode}</b>
               </span>
               <span className="code-copy-pill" style={{ background: "rgba(0,132,255,0.25)", color: "#38bdf8", padding: "3px 8px", borderRadius: 6, fontSize: "11px" }}>
                 Copy {A.copy}
@@ -1149,46 +1363,12 @@ export function SideMenu({
             </button>
             <a
               className="side-betzone-btn"
-              href={I.packy}
+              href={I.rbxwin}
               target="_blank"
               rel="noreferrer"
-              style={{ background: "linear-gradient(135deg, #0084FF, #38BDF8)", color: "#fff", display: "block", textAlign: "center", padding: "8px", borderRadius: "8px", fontSize: "12px", fontWeight: 700 }}
+              style={{ background: "linear-gradient(135deg, #0084FF, #38BDF8)", color: "#fff", display: "flex", textAlign: "center", padding: "8px", borderRadius: "8px", fontSize: "12px", fontWeight: 700 }}
             >
-              Play on packy.gg {A.arrow}
-            </a>
-          </div>
-
-          {}
-          <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "10px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-              <span style={{ fontSize: "11px", fontWeight: 800, textTransform: "uppercase", color: "#38bdf8", display: "flex", alignItems: "center", gap: "6px" }}>
-                <img src="/img/IMG_eb918c47-61dd-480d-92d5-29d6010d1c08.png" alt="rain.gg" style={{ height: "14px", objectFit: "contain" }} /> rain.gg
-              </span>
-              <span style={{ fontSize: "10px", background: "linear-gradient(135deg,#0084FF,#38BDF8)", color: "#fff", padding: "1px 6px", borderRadius: 4, fontWeight: 800 }}>3 CASES</span>
-            </div>
-            <button
-              type="button"
-              className="side-code-btn"
-              onClick={() => copyCode("Maxs")}
-              aria-label="Copy code Maxs"
-              style={{ width: "100%", marginBottom: "6px" }}
-            >
-              <span>
-                <span style={{ fontSize: "10px", opacity: 0.7, textTransform: "uppercase", display: "block" }}>Code</span>
-                <b style={{ color: "#38bdf8" }}>Maxs</b>
-              </span>
-              <span className="code-copy-pill" style={{ background: "rgba(0,132,255,0.25)", color: "#38bdf8", padding: "3px 8px", borderRadius: 6, fontSize: "11px" }}>
-                Copy {A.copy}
-              </span>
-            </button>
-            <a
-              className="side-betzone-btn"
-              href="https://rain.gg/r/Maxs"
-              target="_blank"
-              rel="noreferrer"
-              style={{ background: "linear-gradient(135deg, #0084FF, #0052D4)", color: "#fff", display: "block", textAlign: "center", padding: "8px", borderRadius: "8px", fontSize: "12px", fontWeight: 700 }}
-            >
-              Play on rain.gg {A.arrow}
+              Play on rbxwin.gg {A.arrow}
             </a>
           </div>
 
@@ -1227,7 +1407,7 @@ export function SideMenu({
   );
 }
 
-export function Rv({ live: e }: { live?: boolean }) {
+export function Rv({ live: e, code }: { live?: boolean; code?: string }) {
   const [sideOpen, setSideOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const loc = useLocation();
@@ -1273,7 +1453,7 @@ export function Rv({ live: e }: { live?: boolean }) {
               <i className="dot" />
               {e ? "Live" : "Kick"}
             </a>
-            <Ao />
+            <Ao code={code} />
             <button
               type="button"
               className="menu-option-btn"
@@ -1289,7 +1469,7 @@ export function Rv({ live: e }: { live?: boolean }) {
           </div>
         </div>
       </header>
-      <SideMenu isOpen={sideOpen} onClose={() => setSideOpen(false)} live={e} />
+      <SideMenu isOpen={sideOpen} onClose={() => setSideOpen(false)} live={e} code={code} />
     </>
   );
 }
@@ -1312,7 +1492,7 @@ export function _v() {
             <span className="brand-w">MAX</span>
           </Link>
           <p>
-            Official packy.gg partner hub with code <b>Max</b>: $100 leaderboard (25% NGR), 0.5% instant rakeback, 4%–10% lossback, and Pokémon Card VIP transfers.{" "}
+            Official rbxwin.gg partner hub with code <b>MAXS</b>: compete on the live Robux leaderboard across Cases, Case Battles, and RbxWin Originals.{" "}
             {I.tagline}
           </p>
           <div className="socials-mini">
@@ -1330,16 +1510,16 @@ export function _v() {
         <div className="foot-col">
           <span>Pages</span>
           <Link to="/">Home</Link>
-          <Link to="/leaderboard">Leaderboards</Link>
+          <Link to="/leaderboard">Leaderboard</Link>
           <Link to="/rewards">VIP Rewards</Link>
         </div>
         <div className="foot-col">
-          <span>Partner Hubs</span>
-          <a href={Be.packy?.url || I.packy} target="_blank" rel="noreferrer" style={{ color: "#0084FF", fontWeight: 700 }}>
-            packy.gg (Code Max)
+          <span>Partner Hub</span>
+          <a href={I.rbxwin} target="_blank" rel="noreferrer" style={{ color: "#38bdf8", fontWeight: 700 }}>
+            rbxwin.gg (Code MAXS)
           </a>
-          <a href={Be.rain?.url || "https://rain.gg/r/Maxs"} target="_blank" rel="noreferrer" style={{ color: "#38bdf8", fontWeight: 700 }}>
-            rain.gg (Code Maxs)
+          <a href={I.rbxwin} target="_blank" rel="noreferrer">
+            MAXS Leaderboard Page
           </a>
         </div>
         <div className="foot-col">
@@ -1351,26 +1531,24 @@ export function _v() {
             X ({I.followers})
           </a>
           <a href={I.discord} target="_blank" rel="noreferrer">
-            Discord ({I.discord.replace('https://', '')})
+            Discord ({I.discord.replace("https://", "")})
           </a>
         </div>
         <div className="foot-aware">
-          <b>Responsible Gambling</b>
+          <b>Responsible Gaming</b>
           <p>
-            Gambling can be addictive and may lead to serious financial problems.
-            If you or someone you know is struggling with gambling addiction, please
-            seek help. 24/7 Problem Gambling Helpline: 1-800-522-4700 (National Council on Problem Gambling). 18+.
+            Gaming can be addictive and may lead to financial problems. Only play for fun and with what you can afford to lose. 24/7 Problem Gambling Helpline: 1-800-522-4700. 18+. Not affiliated with or endorsed by Roblox Corporation.
           </p>
         </div>
       </div>
       <div className="foot-bar">
         <div className="shell foot-bar-in">
-          <small>© COPYRIGHT {new Date().getFullYear()} MAX. We do not take responsibility for any losses from gambling in casinos and betting sites linked or promoted. As a player, you are responsible for your bets.</small>
+          <small>© COPYRIGHT {new Date().getFullYear()} MAX. We do not take responsibility for any losses on third-party sites linked or promoted. As a player, you are responsible for your play.</small>
           <div style={{ display: "flex", alignItems: "center", gap: "16px", flexShrink: 0 }}>
             <small style={{ color: "var(--mute)", opacity: 0.85, fontSize: "12px", letterSpacing: "0.03em" }}>
               Created by <span style={{ color: "var(--v2)", fontWeight: 700 }}>warrior0g</span>
             </small>
-            <small className="tnum" style={{ color: "#38bdf8" }}>Code Maxs · Code Max</small>
+            <small className="tnum" style={{ color: "#38bdf8" }}>Code MAXS · rbxwin.gg</small>
           </div>
         </div>
       </div>
@@ -1402,17 +1580,6 @@ export function _r({
   );
 }
 
-export const su = [
-  "/img/sr-1.webp",
-  "/img/sh-1.webp",
-  "/img/sr-2.webp",
-  "/img/sh-2.webp",
-  "/img/sr-3.webp",
-  "/img/sh-3.webp",
-  "/img/sr-1.webp",
-  "/img/sr-2.webp"
-];
-
 export function Lv() {
   const e = Io(8);
 
@@ -1436,18 +1603,17 @@ export function Lv() {
             />
           </div>
         </div>
-        {}
         <div className="float gem g1" style={{ width: "64px", filter: "drop-shadow(0 0 18px rgba(0,132,255,0.8))" }}>
-          <img src="/img/moonshine_kQTGwZ0AM.png" alt="Packy Booster Pack" style={{ width: "100%", height: "auto", objectFit: "contain", borderRadius: "6px" }} />
+          <img src="/img/sr-1.webp" alt="RbxWin Case" style={{ width: "100%", height: "auto", objectFit: "contain", borderRadius: "10px" }} />
         </div>
-        <div className="float gem g2" style={{ width: "90px", filter: "drop-shadow(0 0 18px rgba(0,132,255,0.8))" }}>
-          <img src="/img/image-8.png" alt="packy.gg" style={{ width: "100%", height: "auto", objectFit: "contain" }} />
+        <div className="float gem g2" style={{ width: "54px", filter: "drop-shadow(0 0 18px rgba(0,132,255,0.8))" }}>
+          <img src="/img/gem.svg" alt="Gem" style={{ width: "100%", height: "auto", objectFit: "contain" }} />
         </div>
         <div className="float gem g3" style={{ width: "64px", filter: "drop-shadow(0 0 18px rgba(56,189,248,0.8))", position: "absolute", top: "15%", right: "8%" }}>
-          <img src="/img/rain.png" alt="Rain Loot Box" style={{ width: "100%", height: "auto", objectFit: "contain", borderRadius: "6px" }} />
+          <img src="/img/sr-2.webp" alt="RbxWin Battle" style={{ width: "100%", height: "auto", objectFit: "contain", borderRadius: "10px" }} />
         </div>
-        <div className="float gem g4" style={{ width: "80px", filter: "drop-shadow(0 0 18px rgba(56,189,248,0.8))", position: "absolute", bottom: "15%", left: "8%" }}>
-          <img src="/img/IMG_eb918c47-61dd-480d-92d5-29d6010d1c08.png" alt="rain.gg" style={{ width: "100%", height: "auto", objectFit: "contain" }} />
+        <div className="float gem g4" style={{ width: "60px", filter: "drop-shadow(0 0 18px rgba(56,189,248,0.8))", position: "absolute", bottom: "15%", left: "8%" }}>
+          <img src="/img/sr-3.webp" alt="RbxWin Originals" style={{ width: "100%", height: "auto", objectFit: "contain", borderRadius: "10px" }} />
         </div>
         <span className="float chip c1" aria-hidden="true">
           M
@@ -1460,7 +1626,19 @@ export function Lv() {
   );
 }
 
-export function Tv({ boards: e, live: t }: { boards: Record<string, BoardData>; live?: boolean }) {
+export function Tv({
+  boards: e,
+  live: t,
+  onExpire
+}: {
+  boards: Record<string, BoardData>;
+  live?: boolean;
+  onExpire?: () => void;
+}) {
+  const b = e.rbxwin || rbxwinBoard;
+  const code = b.streamer?.code || I.code;
+  const pageUrl = b.streamer?.page || I.rbxwin;
+
   return (
     <section className="hero">
       <div className="shell hero-in">
@@ -1471,31 +1649,45 @@ export function Tv({ boards: e, live: t }: { boards: Record<string, BoardData>; 
             </span>
           </h1>
           <p className="lead">
-            The official community hub for <b>MaxDegens</b>.
+            The official <b>RbxWin</b> community & leaderboard hub for <b>MaxDegens</b>.
           </p>
           <div className="hero-cta" style={{ flexWrap: "wrap", gap: "10px" }}>
-            <Ao big={true} code="Max" />
-            <a className="btn primary" href={I.packy} target="_blank" rel="noreferrer" style={{ background: "linear-gradient(135deg, #0084FF 0%, #38BDF8 60%, #E5FE00 100%)", color: "#041527", fontWeight: 800 }}>
-              <img src="/img/image-8.png" alt="" style={{ height: "16px", objectFit: "contain" }} /> Play on packy.gg {A.arrow}
+            <Ao big={true} code={code} />
+            <a
+              className="btn primary"
+              href={pageUrl}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                background: "linear-gradient(135deg, #0084FF 0%, #38BDF8 60%, #E5FE00 100%)",
+                color: "#041527",
+                fontWeight: 800
+              }}
+            >
+              Play on rbxwin.gg {A.arrow}
             </a>
           </div>
           <dl className="hero-stats">
             <div>
-              <dt>packy.gg Leaderboard</dt>
+              <dt>RbxWin Prize Pool</dt>
               <dd style={{ color: "#38bdf8" }}>
-                $100 (25% NGR)
+                {b.pool > 0 ? (
+                  <Ge v={b.pool} unit="robux" usd={b.poolUsd} usdDec={0} />
+                ) : (
+                  "Live Robux Pool"
+                )}
               </dd>
             </div>
             <div>
-              <dt>packy.gg Leaderboard</dt>
+              <dt>Affiliate Code</dt>
               <dd>
-                <Ge v={100} unit="$" count={false} /> <small style={{ fontSize: "11px", color: "var(--mute)" }}>(25% NGR)</small>
+                {code} <small style={{ fontSize: "12px", color: "var(--mint)" }}>rbxwin.gg</small>
               </dd>
             </div>
             <div>
-              <dt>packy.gg VIP Perks</dt>
+              <dt>Leaderboard Status</dt>
               <dd style={{ color: "#38bdf8", fontSize: "15px" }}>
-                Pokémon Cards & Lossback
+                <Countdown board={b} compact={true} onExpire={onExpire} />
               </dd>
             </div>
             <div>
@@ -1522,13 +1714,12 @@ export function Tv({ boards: e, live: t }: { boards: Record<string, BoardData>; 
 
 export function Mv() {
   const e = [
-      "packy.gg: Code Max · Official Partner",
-      "$100 Leaderboard (25% NGR Funded by Packy)",
-      "Unbox Rare Pokémon Booster Packs & Battles",
-      "0.5x Keno/Upgrader · 1.0x Packs/Battles",
-      "VIP Transfer & Authentic Pokémon Card Shipments",
-      "0.5% Instant Cash Rakeback on Every Bet",
-      "4%–10% Weekly Lossback Protection",
+      "rbxwin.gg: Code MAXS · Official Partner",
+      "Live MAXS Robux Leaderboard (USD Equivalent Tracked)",
+      "Open Roblox Cases & Live Case Battles",
+      "Play Upgrader · Mines · Chicken · Keno · Limbo · Coinflip · Blackjack",
+      "Standings Updated Every 30 Seconds",
+      "Automatic Robux Leaderboard Payouts",
       "Kick Stream Live: kick.com/MAXdegens",
       "Discord Community: discord.gg/8qF2S3YzeP"
     ],
@@ -1551,16 +1742,23 @@ export function Mv() {
   );
 }
 
-export function WorldCard({ s: e, board: t }: { s: SiteInfo; board: BoardData }) {
+export function WorldCard({
+  s: e,
+  board: t,
+  onExpire
+}: {
+  s: SiteInfo;
+  board: BoardData;
+  onExpire?: () => void;
+}) {
   const n = Io(9);
-  const b = t || cv[e.key] || (e.key === "rain" ? rainBoard : packyBoard);
-  const isRain = e.key === "rain";
-  const isPacky = e.key === "packy";
+  const b = t || cv.rbxwin || rbxwinBoard;
+  const pageUrl = b.streamer?.page || e.url;
 
   return (
     <article
       className={"world rv fan-" + e.fanKind}
-      style={{ "--ac": e.accent, "--ac-ink": e.accentInk } as any}
+      style={{ "--ac": e.accent, "--ac-ink": e.accentInk } as React.CSSProperties}
       ref={n}
     >
       <div className="world-in">
@@ -1574,29 +1772,29 @@ export function WorldCard({ s: e, board: t }: { s: SiteInfo; board: BoardData })
         {e.logo ? (
           <img className="world-logo" src={e.logo} alt={e.name} loading="lazy" />
         ) : (
-          <div style={{ fontSize: "28px", fontWeight: 900, fontFamily: "var(--fd)", color: "#FFFFFF", letterSpacing: "-0.02em", height: "52px", display: "flex", alignItems: "center" }}>
-            {e.name}
+          <div style={{ height: "48px", display: "flex", alignItems: "center" }}>
+            <RbxWinBadge size="lg" />
           </div>
         )}
         <p className="world-blurb">{e.blurb}</p>
         <div className="world-pool">
-          <span>$100 Leaderboard (25% NGR)</span>
+          <span>{b.title || "MAXS Robux Leaderboard"}</span>
           <b>
-            <Ge v={b.pool} unit={e.unit} />
+            {b.pool > 0 ? (
+              <Ge v={b.pool} unit="robux" usd={b.poolUsd} usdDec={2} />
+            ) : (
+              "Live Race"
+            )}
           </b>
           <small>
-            {b.live ? (
-              <Countdown end={b.endsAt} compact={true} live={true} />
-            ) : (
-              <Countdown end={b.endsAt} compact={true} live={false} />
-            )}
+            <Countdown board={b} compact={true} onExpire={onExpire} />
           </small>
         </div>
         <div className="world-act">
-          <a className="btn solid" href={e.url} target="_blank" rel="noreferrer">
-            Sign up
+          <a className="btn solid" href={pageUrl} target="_blank" rel="noreferrer">
+            Play Now
           </a>
-          <Link className="btn line" to={`/leaderboards/${e.key}`}>
+          <Link className="btn line" to="/leaderboard">
             Board {A.arrow}
           </Link>
         </div>
@@ -1605,16 +1803,32 @@ export function WorldCard({ s: e, board: t }: { s: SiteInfo; board: BoardData })
   );
 }
 
-export function Dv({ boards: e }: { boards: Record<string, BoardData> }) {
+export function Dv({
+  boards: e,
+  onExpire
+}: {
+  boards: Record<string, BoardData>;
+  onExpire?: () => void;
+}) {
   return (
     <section className="section" id="worlds">
       <div className="shell">
         <_r kicker="Partner Platform" title="MaxDegens" glow="Vault" center={true}>
-          Official partner rewards hub.
+          Official RbxWin partner leaderboard & rewards hub.
         </_r>
-        <div className="worlds" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "24px", width: "100%", maxWidth: "1000px", margin: "0 auto" }}>
-          <WorldCard s={Be.packy} board={e.packy || packyBoard} />
-          <WorldCard s={Be.rain} board={e.rain || rainBoard} />
+        <div
+          className="worlds"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "minmax(280px, 520px)",
+            justifyContent: "center",
+            gap: "24px",
+            width: "100%",
+            maxWidth: "1000px",
+            margin: "0 auto"
+          }}
+        >
+          <WorldCard s={Be.rbxwin} board={e.rbxwin || rbxwinBoard} onExpire={onExpire} />
         </div>
       </div>
     </section>
@@ -1623,7 +1837,7 @@ export function Dv({ boards: e }: { boards: Record<string, BoardData> }) {
 
 export function Qd({ p: e, size: t = 40 }: { p: Player; size?: number }) {
   const [n, r] = useState(false);
-  if (e.avatar && !n)
+  if (e.avatar && !n && !e.hidden) {
     return (
       <img
         className="ava"
@@ -1636,100 +1850,148 @@ export function Qd({ p: e, size: t = 40 }: { p: Player; size?: number }) {
         onError={() => r(true)}
       />
     );
+  }
   const l =
-    [...e.name].reduce((i, a) => i + a.charCodeAt(0), 0) % 360;
+    [...(e.name || "?")].reduce((i, a) => i + a.charCodeAt(0), 0) % 360;
   return (
     <span
       className="ava ava-gen"
-      style={{ "--h": l, width: t, height: t } as any}
+      style={{ "--h": l, width: t, height: t } as React.CSSProperties}
       aria-hidden="true"
     >
-      {e.name.replace(/[^a-z0-9]/gi, "").slice(0, 1).toUpperCase() || "?"}
+      {e.hidden
+        ? "?"
+        : e.name.replace(/[^a-z0-9]/gi, "").slice(0, 1).toUpperCase() || "?"}
     </span>
   );
 }
 
-export function Kd({ board: e, s: t }: { board: BoardData; s: SiteInfo }) {
+export function Kd({ board: e }: { board: BoardData; s: SiteInfo }) {
   const players = e.players || [];
+  const code = e.streamer?.code || I.code;
+
   if (players.length === 0) {
     return (
-      <div className="podium rv" style={{ justifyContent: "center", padding: "30px 20px" }}>
-        <div style={{
-          background: "rgba(10, 22, 40, 0.7)",
-          border: "1px dashed rgba(0, 132, 255, 0.35)",
-          borderRadius: "16px",
-          padding: "24px 32px",
-          textAlign: "center",
-          maxWidth: "460px"
-        }}>
-          <h4 style={{ margin: "0 0 6px", color: "#fff", fontSize: "16px" }}>Leaderboard Race In Progress</h4>
+      <div className="podium rv" style={{ justifyContent: "center", padding: "30px 20px", gridTemplateColumns: "1fr" }}>
+        <div
+          style={{
+            background: "rgba(10, 22, 40, 0.7)",
+            border: "1px dashed rgba(0, 132, 255, 0.35)",
+            borderRadius: "16px",
+            padding: "24px 32px",
+            textAlign: "center",
+            maxWidth: "500px",
+            margin: "0 auto"
+          }}
+        >
+          <h4 style={{ margin: "0 0 6px", color: "#fff", fontSize: "16px" }}>
+            {e.loading
+              ? "Loading RbxWin Standings..."
+              : e.status === "upcoming"
+              ? "Upcoming RbxWin Leaderboard"
+              : "No Wagers Recorded Yet"}
+          </h4>
           <p style={{ margin: 0, color: "var(--mute)", fontSize: "13px", lineHeight: 1.5 }}>
-            Standings are synchronizing with {t.name} on-site via Endpoint 2. Wager under code <b>Max</b> to claim #1!
+            {e.apiError && e.status === "unconfigured"
+              ? "Leaderboard sync will activate automatically once RBXWIN_API_KEY is configured."
+              : e.apiError && (e.status === "auth_error" || e.status === "no_active_leaderboard")
+              ? e.apiError
+              : (
+                <>
+                  Standings sync live with <b>rbxwin.gg</b> every 30 seconds. Wager under code <b>{code}</b> to claim #1!
+                </>
+              )}
           </p>
         </div>
       </div>
     );
   }
 
-  const [n, r, l] = players,
-    i = (a: Player | undefined, s: number) =>
-      a && (
-        <div key={s} className={"seat p" + s}>
-          <div className="seat-orb">
-            <PlanetSphere className="seat-planet">
-              <Qd p={a} size={s === 1 ? 84 : 64} />
-            </PlanetSphere>
-            {s === 1 && (
-              <svg className="crown" viewBox="0 0 64 44" aria-hidden="true">
-                <path fill="currentColor" d="M4 12l14 12L32 2l14 22 14-12-6 28H10L4 12Z" />
-                <circle cx="4" cy="12" r="4" fill="currentColor" />
-                <circle cx="32" cy="3" r="4" fill="currentColor" />
-                <circle cx="60" cy="12" r="4" fill="currentColor" />
-              </svg>
-            )}
-            <span className="seat-n">{s}</span>
-          </div>
-          <b className="seat-name" title={a.name}>
-            {a.name}
-          </b>
-          <span className="seat-w">
-            <small>Wagered</small>
-            <Ge v={a.wagered} unit={t.unit} dec={2} />
-          </span>
-          <span className="seat-prize">
-            <Ge v={a.prize} unit={t.unit} />
-          </span>
+  const [n, r, l] = players;
+  const renderSeat = (a: Player | undefined, s: number) =>
+    a && (
+      <div key={s} className={"seat p" + s}>
+        <div className="seat-orb">
+          <PlanetSphere className="seat-planet">
+            <Qd p={a} size={s === 1 ? 84 : 64} />
+          </PlanetSphere>
+          {s === 1 && (
+            <svg className="crown" viewBox="0 0 64 44" aria-hidden="true">
+              <path fill="currentColor" d="M4 12l14 12L32 2l14 22 14-12-6 28H10L4 12Z" />
+              <circle cx="4" cy="12" r="4" fill="currentColor" />
+              <circle cx="32" cy="3" r="4" fill="currentColor" />
+              <circle cx="60" cy="12" r="4" fill="currentColor" />
+            </svg>
+          )}
+          <span className="seat-n">{s}</span>
         </div>
-      );
+        <b className="seat-name" title={a.name}>
+          {a.name}
+        </b>
+        <span className="seat-w">
+          <small>Wagered</small>
+          <Ge v={a.wagered} unit="robux" dec={0} />
+          {a.wageredUsd !== undefined && (
+            <small style={{ fontSize: "11px", color: "var(--dim)", letterSpacing: 0, textTransform: "none" }}>
+              {formatUsd(a.wageredUsd, 2)}
+            </small>
+          )}
+        </span>
+        <span className="seat-prize">
+          <Ge v={a.prize || 0} unit="robux" dec={0} usd={(a.prize || 0) > 0 ? a.prizeUsd : null} usdDec={0} />
+        </span>
+      </div>
+    );
 
   return (
     <div className="podium rv">
-      {i(r, 2)}
-      {i(n, 1)}
-      {i(l, 3)}
+      {renderSeat(r, 2)}
+      {renderSeat(n, 1)}
+      {renderSeat(l, 3)}
     </div>
   );
 }
 
-export function Fv({ board: e }: { board: BoardData }) {
-  const t = Be.packy;
-  const b = e || cv.packy || packyBoard;
+export function Fv({
+  board: e,
+  onExpire
+}: {
+  board: BoardData;
+  onExpire?: () => void;
+}) {
+  const t = Be.rbxwin;
+  const b = e || cv.rbxwin || rbxwinBoard;
+  const code = b.streamer?.code || I.code;
+  const streamerName = b.streamer?.name || "Maxs";
+
   return (
     <section className="section peek">
       <div className="shell">
         <_r
-          kicker={<><img src="/img/image-8.png" alt="packy.gg" style={{ height: "18px", verticalAlign: "-3px", marginRight: "6px", objectFit: "contain" }} /> $100 PACKY LEADERBOARD (25% NGR)</>}
-          title="Packy"
+          kicker={
+            <>
+              <RbxWinBadge size="sm" /> · {b.title || "OFFICIAL MAXS LEADERBOARD"}
+            </>
+          }
+          title="RbxWin"
           glow="Leaderboard"
           center={true}
         >
-          Tracked live on-site with 25% NGR pool funding. Wager under code <b>Max</b> on packy.gg to compete for top prizes, instant rakeback, lossback, and physical Pokémon cards!
+          Tracked live on <b>rbxwin.gg</b> in Robux (with USD equivalents). Play Cases, Case Battles, and Originals under code <b>{code}</b> to compete for the top spots!
+          {b.prizesPaidBy === "streamer" && (
+            <>
+              {" "}
+              <b style={{ color: "#f7c948" }}>
+                Prizes are paid by {streamerName}, not by RbxWin.
+              </b>
+            </>
+          )}
         </_r>
         <Kd board={b} s={t} />
         <div className="peek-cta rv">
-          <Countdown end={b.endsAt} live={b.live} />
-          <Link className="btn primary" to="/leaderboards/packy">
-            Full Packy Leaderboard {A.arrow}
+          <Countdown board={b} onExpire={onExpire} />
+          <Link className="btn primary" to="/leaderboard">
+            Full RbxWin Leaderboard {A.arrow}
           </Link>
         </div>
       </div>
@@ -1749,12 +2011,12 @@ export function Ov() {
             <span className="phone">{A.phone}</span>
           </div>
           <div className="teaser-copy">
-            <span className="kicker">Community Exclusive · Code Max</span>
+            <span className="kicker">Community Exclusive · Code MAXS</span>
             <h2>
-              Packy.gg VIP Perks & Vault? <span className="glow-t">Claim with MAX!</span>
+              RbxWin Perks & Race? <span className="glow-t">Play with MAXS!</span>
             </h2>
             <p>
-              $100 Leaderboard (25% NGR), 0.5% instant cash rakeback, 4%–10% weekly lossback, and authentic physical Pokémon cards shipped to your doorstep on packy.gg (Code Max).
+              Compete on the live RbxWin Robux Leaderboard across Roblox Cases, Case Battles, and Originals under code MAXS, plus join our Discord & Kick giveaways.
             </p>
             <span className="btn primary">See all rewards {A.arrow}</span>
           </div>
@@ -1775,8 +2037,8 @@ export function Iv({ kick: e }: { kick: any }) {
           title="Tune into"
           glow="the MAX stream"
         >
-          High stakes sessions, bonus hunts, massive buys and weekly giveaways.
-          Hang in chat, play under code Max & Maxs, grab your share.
+          High stakes RbxWin sessions, live case battles, big upgrades and weekly giveaways.
+          Hang in chat, play under code MAXS, grab your share.
         </_r>
 
         <div className="stream-grid rv">
@@ -1921,217 +2183,21 @@ export function HomeSocialsSection() {
   );
 }
 
-export function PackyShowcaseSection() {
-  const packs = [
-    {
-      key: "moonshine",
-      img: "/img/moonshine_kQTGwZ0AM.png",
-      tag: "Mystery Pack",
-      title: "Moonshine Booster Pack",
-      desc: "Instant pack opening with transparent odds, physical card unboxings & instant returns.",
-      badge: "BOOSTER PACK"
-    },
-    {
-      key: "megavault",
-      img: "/img/Mega_vault_tBtgVyFSL.png",
-      tag: "High Roller Pack",
-      title: "Mega Vault Booster Pack",
-      desc: "High adrenaline pack battles and mega drops. 100% full wagering weight for the leaderboard!",
-      badge: "HIGH ROLLER"
-    },
-    {
-      key: "templerun",
-      img: "/img/temple_run_a88GzufHW.png",
-      tag: "Cosmic Arena",
-      title: "Temple Run Booster Pack",
-      desc: "Physical Pokémon card shipments straight to your doorstep unlocked at milestone wager!",
-      badge: "PHYSICAL CARDS"
-    }
-  ];
-
-  return (
-    <section className="section" id="packy-showcase" style={{ position: "relative", overflow: "hidden", paddingTop: "0" }}>
-      <div className="shell">
-        <div style={{
-          background: "linear-gradient(180deg, rgba(0, 132, 255, 0.08) 0%, rgba(10, 22, 40, 0.95) 100%)",
-          border: "1px solid rgba(0, 132, 255, 0.35)",
-          borderRadius: "24px",
-          padding: "clamp(28px, 4vw, 48px) clamp(20px, 3.5vw, 40px)",
-          boxShadow: "0 20px 60px -15px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(0, 132, 255, 0.2)",
-          position: "relative"
-        }}>
-          {}
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", marginBottom: "36px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "14px" }}>
-              <img src="/img/image-8.png" alt="PACKY.GG" style={{ height: "36px", objectFit: "contain", borderRadius: "6px" }} />
-              <span style={{
-                background: "#0084FF",
-                color: "#FFFFFF",
-                fontWeight: 900,
-                fontSize: "11px",
-                letterSpacing: "0.08em",
-                padding: "3px 10px",
-                borderRadius: "100px",
-                textTransform: "uppercase"
-              }}>
-                POKÉMON PACKS & BATTLES
-              </span>
-            </div>
-            <h2 style={{
-              fontFamily: "var(--fd)",
-              fontSize: "clamp(26px, 4vw, 44px)",
-              lineHeight: 1.15,
-              margin: "0 0 12px",
-              color: "#FFFFFF"
-            }}>
-              Unbox <span style={{ color: "#38BDF8" }}>Pokémon Mystery Packs</span> & Win <span style={{ color: "#E5FE00" }}>$100 Race</span>
-            </h2>
-            <p style={{
-              maxWidth: "680px",
-              margin: "0 auto",
-              fontSize: "clamp(15px, 1.8vw, 17px)",
-              color: "var(--mute)",
-              lineHeight: 1.6
-            }}>
-              Play on <b>packy.gg</b> with affiliate code <b style={{ color: "#38BDF8", textDecoration: "underline" }}>Max</b> for <b>0.5% instant rakeback</b>, <b>4%–10% weekly lossback</b>, and get <b>authentic Pokémon cards shipped</b> right to your doorstep!
-            </p>
-          </div>
-
-          {}
-          <div style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: "22px",
-            marginBottom: "36px"
-          }}>
-            {packs.map((p, idx) => (
-              <div
-                key={idx}
-                style={{
-                  background: "rgba(10, 22, 40, 0.8)",
-                  border: "1px solid rgba(0, 132, 255, 0.2)",
-                  borderRadius: "20px",
-                  padding: "24px 20px",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  textAlign: "center",
-                  transition: "transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease",
-                  position: "relative"
-                }}
-              >
-                <span style={{
-                  position: "absolute",
-                  top: "14px",
-                  right: "14px",
-                  fontSize: "10px",
-                  fontWeight: 800,
-                  color: "#38bdf8",
-                  background: "rgba(56, 189, 248, 0.12)",
-                  border: "1px solid rgba(56, 189, 248, 0.3)",
-                  padding: "2px 8px",
-                  borderRadius: "6px"
-                }}>
-                  {p.badge}
-                </span>
-                <div style={{
-                  height: "190px",
-                  width: "120px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  margin: "6px 0 16px"
-                }}>
-                  <img
-                    src={p.img}
-                    alt={p.title}
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "contain",
-                      borderRadius: "8px",
-                      filter: "drop-shadow(0 14px 24px rgba(0, 132, 255, 0.45))"
-                    }}
-                  />
-                </div>
-                <span style={{ fontSize: "12px", fontWeight: 700, color: "#38BDF8", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "4px" }}>
-                  {p.tag}
-                </span>
-                <h3 style={{ fontSize: "18px", margin: "0 0 8px", color: "#FFFFFF", fontFamily: "var(--fd)" }}>
-                  {p.title}
-                </h3>
-                <p style={{ fontSize: "13px", color: "var(--mute)", lineHeight: 1.5, margin: 0 }}>
-                  {p.desc}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {}
-          <div style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "14px",
-            justifyContent: "center",
-            alignItems: "center"
-          }}>
-            <Ao big={true} code="Max" />
-            <a
-              className="btn primary"
-              href={I.packy}
-              target="_blank"
-              rel="noreferrer"
-              style={{
-                background: "linear-gradient(135deg, #0084FF 0%, #38BDF8 60%, #E5FE00 100%)",
-                color: "#00142B",
-                fontWeight: 900,
-                fontSize: "15px",
-                padding: "12px 28px",
-                boxShadow: "0 8px 24px -6px rgba(0, 132, 255, 0.6)"
-              }}
-            >
-              Open Packs on packy.gg {A.arrow}
-            </a>
-            <Link
-              className="btn ghost"
-              to="/leaderboards/packy"
-              style={{ borderRadius: "12px", padding: "12px 20px", fontSize: "14px" }}
-            >
-              $100 Leaderboard & VIP
-            </Link>
-          </div>
-
-          {}
-          <div style={{
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "center",
-            gap: "10px 20px",
-            marginTop: "28px",
-            paddingTop: "20px",
-            borderTop: "1px solid rgba(255, 255, 255, 0.08)",
-            fontSize: "12.5px",
-            color: "var(--mute)"
-          }}>
-            <span>🃏 <b>Physical Cards</b> Shipped at $25k</span>
-            <span>⚡ <b>0.5% Instant Rakeback</b></span>
-            <span>🛡️ <b>4%–10% Weekly Lossback</b></span>
-            <span>🏆 <b>$100 Leaderboard</b> (25% NGR)</span>
-            <span>⚔️ <b>Booster Pack Battles</b></span>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export function HomePage({ boards: e, kick: t }: { boards: Record<string, BoardData>; kick: any }) {
+export function HomePage({
+  boards: e,
+  kick: t,
+  onExpire
+}: {
+  boards: Record<string, BoardData>;
+  kick: any;
+  onExpire?: () => void;
+}) {
   return (
     <>
-      <Tv boards={e} live={!!t.live} />
+      <Tv boards={e} live={!!t.live} onExpire={onExpire} />
       <Mv />
-      <Dv boards={e} />
-      <Fv board={e.packy || packyBoard} />
+      <Dv boards={e} onExpire={onExpire} />
+      <Fv board={e.rbxwin || rbxwinBoard} onExpire={onExpire} />
       <Ov />
       <Iv kick={t} />
       <HomeSocialsSection />
@@ -2139,7 +2205,15 @@ export function HomePage({ boards: e, kick: t }: { boards: Record<string, BoardD
   );
 }
 
-export function Av({ title: e, onClose: t, children: n }: { title: string; onClose: () => void; children: React.ReactNode }) {
+export function Av({
+  title: e,
+  onClose: t,
+  children: n
+}: {
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
   useEffect(() => {
     const r = (l: KeyboardEvent) => l.key === "Escape" && t();
     document.addEventListener("keydown", r);
@@ -2174,30 +2248,18 @@ export function Av({ title: e, onClose: t, children: n }: { title: string; onClo
   );
 }
 
-export function Uv({ s: e }: { s: SiteInfo }) {
-  const isPacky = e.key === "packy";
-  const isRain = e.key === "rain";
+export function Uv({ s: e, board }: { s: SiteInfo; board?: BoardData }) {
+  const code = board?.streamer?.code || I.code;
+  const streamerName = board?.streamer?.name || "Maxs";
+  const paidByStreamer = board?.prizesPaidBy === "streamer";
+
   return (
     <>
       <p className="modal-p">
-        {isRain
-          ? "Register on rain.gg using affiliate code Maxs to unlock 3 free cases immediately and get a 5% deposit bonus."
-          : "Leaderboard is hosted directly on-site at packy.gg (Endpoint 2) with weighted wagering."}
+        Standings mirror the official RbxWin leaderboard at <b>rbxwin.gg/lb/maxs</b> and update every 30 seconds.
       </p>
       <div className="mult">
-        {(isRain
-          ? [
-              { x: "3 Free", edge: "Welcome Cases", rtp: "Zero Deposit", note: "Unlock 3 free cases to open immediately" },
-              { x: "+5%", edge: "Deposit Cash Bonus", rtp: "Cash Boost", note: "5% extra balance added on all deposits" },
-              { x: "CS2", edge: "Case Battles & Unboxing", rtp: "Provably Fair", note: "PVP battles, upgrades, and case unboxing" }
-            ]
-          : [
-              { x: "1.0×", edge: "Packs & Battles (100% Weight)", rtp: "Standard Weight", note: "Mystery packs & player battles" },
-              { x: "0.5×", edge: "Keno & Upgrader (50% Weight)", rtp: "Endpoint 2 Rule", note: "Wagers weighted at 0.5x on-site" },
-              { x: "0.5%", edge: "Instant Rakeback", rtp: "Cashback", note: "0.5% on all wagers under code Max" },
-              { x: "4–10%", edge: "Weekly Lossback", rtp: "Funded by Packy", note: "Safety net returned weekly" }
-            ]
-        ).map(t => (
+        {iv.map(t => (
           <div key={t.x} className="mult-row">
             <b>{t.x}</b>
             <span>
@@ -2209,41 +2271,66 @@ export function Uv({ s: e }: { s: SiteInfo }) {
       </div>
       <ul className="rules-list">
         <li>
-          Only accounts created under code <b>{isRain ? "Maxs" : "Max"}</b> count for rewards.
+          Everyone who signed up with or redeemed affiliate code <b>{code}</b> on <b>{e.name}</b> is counted automatically.
         </li>
-        {isRain ? (
-          <>
-            <li>Use code <b>Maxs</b> upon signup or in the Wallet / Referral Code box.</li>
-            <li>3 Free Welcome Cases are awarded instantly to open CS2 skins and knives.</li>
-            <li>5% Deposit Bonus is added on top of all crypto & card deposits automatically.</li>
-            <li>Participate in case battles, unboxings, and daily rain rewards.</li>
-          </>
-        ) : (
-          <>
-            <li>Leaderboard is hosted on-site via Endpoint 2 with 25% NGR + $100 Prize Pool.</li>
-            <li>Prize Distribution: 1st place $50 · 2nd place $30 · 3rd place $20.</li>
-            <li>VIP Transfer: 10% weekly deposit bonus, up to 15% lossback, transfer completed at $10k wager.</li>
-            <li>Physical Pokémon Card: Shipped to your address upon reaching $25k wager (cards scale higher with volume).</li>
-          </>
-        )}
-        <li>Terms may change at the discretion of {e.name} and MAX. 18+.</li>
+        <li>
+          A settled bet counts what it stakes, win or lose. Pushes and wins or cash-outs under <b>1.25×</b> count nothing.
+        </li>
+        <li>
+          <b>Case Battles</b> always count, win or lose, unless cancelled and refunded. <b>Blackjack</b> counts one-fifth (20%) of its stake.
+        </li>
+        <li>
+          {paidByStreamer ? (
+            <>
+              Prizes are paid by <b>{streamerName}</b>, not by RbxWin.
+            </>
+          ) : (
+            <>
+              Prizes go directly into winners' <b>RbxWin</b> balances automatically shortly after the leaderboard ends.
+            </>
+          )}
+        </li>
+        <li>
+          Players with a private profile on RbxWin appear as <b>Hidden</b> without an avatar. Banned, staff, and creator accounts are excluded. 18+.
+        </li>
       </ul>
     </>
   );
 }
 
-export function LeaderboardPage({ boards: e }: { boards: Record<string, BoardData> }) {
-  const { site } = useParams<{ site?: string }>();
-  const activeKey = site && (site === "rain" || site === "packy") ? site : "packy";
-  const n = Be[activeKey] || Be.packy;
+export function LeaderboardPage({
+  boards: e,
+  onExpire
+}: {
+  boards: Record<string, BoardData>;
+  onExpire?: () => void;
+}) {
+  const n = Be.rbxwin;
   const [showRules, setShowRules] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const board = e[activeKey] || cv[activeKey] || (activeKey === "rain" ? rainBoard : packyBoard);
+  const board = e.rbxwin || cv.rbxwin || rbxwinBoard;
   const allPlayers = board.players || [];
   const topLeaderWager = allPlayers[0]?.wagered || 1;
-  const isPacky = activeKey === "packy";
-  const isRain = activeKey === "rain";
+  const code = board.streamer?.code || I.code;
+  const pageUrl = board.streamer?.page || n.url;
+  const streamerName = board.streamer?.name || "Maxs";
+  const usdPer1000 = board.usdPer1000Robux || 10;
+
+  const prizeBreakdownText = useMemo(() => {
+    const prizes = board.prizes || [];
+    if (prizes.length === 0) {
+      return `Code ${code} · Live Robux Standings`;
+    }
+    const labels = ["1st", "2nd", "3rd", "4th"];
+    return prizes
+      .slice(0, 3)
+      .map((robuxAmt, i) => {
+        const usdAmt = (robuxAmt / 1000) * usdPer1000;
+        return `${labels[i]}: R$${nr(robuxAmt)} (${formatUsd(usdAmt, usdAmt % 1 === 0 ? 0 : 2)})`;
+      })
+      .join(" · ");
+  }, [board.prizes, usdPer1000, code]);
 
   const filteredPlayers = useMemo(() => {
     if (!searchQuery.trim()) return allPlayers;
@@ -2256,84 +2343,60 @@ export function LeaderboardPage({ boards: e }: { boards: Record<string, BoardDat
     );
   }, [allPlayers, searchQuery]);
 
-  const remainingPlayers = filteredPlayers;
-
-  const totalWagerSum = useMemo(() => {
+  const totalWagerRobux = useMemo(() => {
     return allPlayers.reduce((sum, p) => sum + (p.wagered || 0), 0);
+  }, [allPlayers]);
+
+  const totalWagerUsd = useMemo(() => {
+    return allPlayers.reduce((sum, p) => sum + (p.wageredUsd || 0), 0);
   }, [allPlayers]);
 
   return (
     <div
       className="page lb"
-      style={{ "--ac": n.accent, "--ac-ink": n.accentInk } as any}
+      style={{ "--ac": n.accent, "--ac-ink": n.accentInk } as React.CSSProperties}
     >
       <section className="lb-head">
         <div className="shell">
-          {}
-          <div style={{ display: "flex", gap: "12px", marginBottom: "24px", flexWrap: "wrap", alignItems: "center" }}>
-            <Link
-              to="/leaderboards/packy"
-              className={`btn ${isPacky ? "primary" : "ghost"}`}
-              style={{
-                borderRadius: "100px",
-                padding: "10px 22px",
-                fontSize: "14px",
-                fontWeight: 700,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                background: isPacky ? "linear-gradient(135deg, #0084FF, #38BDF8)" : "rgba(255,255,255,0.06)",
-                border: isPacky ? "none" : "1px solid rgba(255,255,255,0.15)",
-                color: "#FFFFFF"
-              }}
-            >
-              <img src="/img/image-8.png" alt="packy.gg" style={{ height: "18px", objectFit: "contain" }} />
-              packy.gg ($100 Race)
-            </Link>
-            <Link
-              to="/leaderboards/rain"
-              className={`btn ${isRain ? "primary" : "ghost"}`}
-              style={{
-                borderRadius: "100px",
-                padding: "10px 22px",
-                fontSize: "14px",
-                fontWeight: 700,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                background: isRain ? "linear-gradient(135deg, #0084FF, #0052D4)" : "rgba(255,255,255,0.06)",
-                border: isRain ? "none" : "1px solid rgba(255,255,255,0.15)",
-                color: "#FFFFFF"
-              }}
-            >
-              <img src="/img/IMG_eb918c47-61dd-480d-92d5-29d6010d1c08.png" alt="rain.gg" style={{ height: "18px", objectFit: "contain" }} />
-              rain.gg (3 Free Cases + 5% Depo)
-            </Link>
-          </div>
-
-          <div className="lb-title rv" key={n.key}>
+          <div className="lb-title rv">
             <span className="kicker">
-              <i className="dot live" /> Hosted on-site (Endpoint 2) · 25% NGR + $100 Leaderboard
+              <i className={board.status === "live" ? "dot live" : "dot"} />{" "}
+              <RbxWinBadge size="sm" /> · {board.title || "MAXS Official Leaderboard"}
             </span>
             <h1>
               <span className="lb-pool">
-                <Ge v={board.pool} unit={n.unit} count={false} />
+                {board.pool > 0 ? (
+                  <Ge v={board.pool} unit="robux" count={false} />
+                ) : (
+                  "R$ —"
+                )}
               </span>
               <span className="lb-sub">
-                packy.gg · 1st: $50 · 2nd: $30 · 3rd: $20
+                {board.poolUsd && board.poolUsd > 0 ? (
+                  <>
+                    <em>{formatUsd(board.poolUsd, 2)} USD</em> · {prizeBreakdownText}
+                  </>
+                ) : (
+                  prizeBreakdownText
+                )}
               </span>
             </h1>
             <p>
-              Official $100 Leaderboard funded directly by <b>packy.gg</b> with <b>25% NGR</b>! Wagers are tracked on-site (Endpoint 2) and weighted <b>0.5x for Keno & Upgrader</b> and <b>1.0x for Packs & Battles</b>.
+              Official <b>rbxwin.gg</b> leaderboard for code <b>{code}</b>! Settled wagers on Cases, Case Battles, and RbxWin Originals are tracked automatically in Robux (with USD equivalents) and refreshed every 30 seconds.
             </p>
+            {board.prizesPaidBy === "streamer" && (
+              <p style={{ marginTop: "10px", color: "#f7c948", fontWeight: 700 }}>
+                Prizes are paid by {streamerName}, not by RbxWin.
+              </p>
+            )}
 
             <div className="lb-row">
-              <Countdown end={board.endsAt} live={board.live} />
+              <Countdown board={board} onExpire={onExpire} />
               <div className="lb-btns">
-                <Ao big={false} code="Max" />
+                <Ao big={false} code={code} />
                 <a
                   className="btn primary"
-                  href={n.url}
+                  href={pageUrl}
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -2349,57 +2412,132 @@ export function LeaderboardPage({ boards: e }: { boards: Record<string, BoardDat
               </div>
             </div>
 
-            {}
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: "14px",
-              marginTop: "28px"
-            }}>
-              <div style={{
-                background: "rgba(255, 255, 255, 0.03)",
-                border: "1px solid rgba(255, 255, 255, 0.08)",
-                borderRadius: "14px",
-                padding: "16px 20px"
-              }}>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                gap: "14px",
+                marginTop: "28px"
+              }}
+            >
+              <div
+                style={{
+                  background: "rgba(255, 255, 255, 0.03)",
+                  border: "1px solid rgba(255, 255, 255, 0.08)",
+                  borderRadius: "14px",
+                  padding: "16px 20px"
+                }}
+              >
                 <span style={{ fontSize: "11px", fontWeight: 800, textTransform: "uppercase", color: "var(--mute)", letterSpacing: "0.06em" }}>
-                  {isRain ? "Welcome Package" : "Prize Pool"}
+                  Prize Pool
                 </span>
                 <div style={{ fontSize: "22px", fontWeight: 900, color: "#fff", marginTop: "4px" }}>
-                  {isRain ? "3 Cases + 5% Depo" : "$100.00 USD"}
+                  {board.pool > 0 ? `R$${nr(board.pool)}` : "Syncing..."}
                 </div>
                 <span style={{ fontSize: "11.5px", color: "#38bdf8" }}>
-                  {isRain ? "Zero deposit needed" : "1st: $50 · 2nd: $30 · 3rd: $20"}
+                  {board.poolUsd && board.poolUsd > 0
+                    ? `${formatUsd(board.poolUsd, 2)} USD (${(board.prizes || []).length} paid places)`
+                    : "Official RbxWin Pool"}
+                </span>
+              </div>
+
+              <div
+                style={{
+                  background: "rgba(255, 255, 255, 0.03)",
+                  border: "1px solid rgba(255, 255, 255, 0.08)",
+                  borderRadius: "14px",
+                  padding: "16px 20px"
+                }}
+              >
+                <span style={{ fontSize: "11px", fontWeight: 800, textTransform: "uppercase", color: "var(--mute)", letterSpacing: "0.06em" }}>
+                  Top 50 Wagered
+                </span>
+                <div style={{ fontSize: "22px", fontWeight: 900, color: "#fff", marginTop: "4px" }}>
+                  R${nr(totalWagerRobux)}
+                </div>
+                <span style={{ fontSize: "11.5px", color: "#38bdf8" }}>
+                  {formatUsd(totalWagerUsd, 2)} USD across {allPlayers.length} contenders
+                </span>
+              </div>
+
+              <div
+                style={{
+                  background: "rgba(255, 255, 255, 0.03)",
+                  border: "1px solid rgba(255, 255, 255, 0.08)",
+                  borderRadius: "14px",
+                  padding: "16px 20px"
+                }}
+              >
+                <span style={{ fontSize: "11px", fontWeight: 800, textTransform: "uppercase", color: "var(--mute)", letterSpacing: "0.06em" }}>
+                  Payout Method
+                </span>
+                <div style={{ fontSize: "22px", fontWeight: 900, color: "#fff", marginTop: "4px" }}>
+                  {board.prizesPaidBy === "streamer" ? `By ${streamerName}` : "Auto RbxWin"}
+                </div>
+                <span style={{ fontSize: "11.5px", color: "#38bdf8" }}>
+                  {board.prizesPaidBy === "streamer"
+                    ? "Paid directly by streamer"
+                    : "Credited to RbxWin balance"}
                 </span>
               </div>
             </div>
 
-            {}
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-              gap: "16px",
-              background: "rgba(10, 22, 40, 0.75)",
-              border: "1px solid rgba(0, 132, 255, 0.25)",
-              borderRadius: "18px",
-              padding: "20px",
-              marginTop: "20px"
-            }}>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gap: "16px",
+                background: "rgba(10, 22, 40, 0.75)",
+                border: "1px solid rgba(0, 132, 255, 0.25)",
+                borderRadius: "18px",
+                padding: "20px",
+                marginTop: "20px",
+                textAlign: "left"
+              }}
+            >
               {[
-                { img: "/img/moonshine_kQTGwZ0AM.png", name: "Moonshine Pack", tag: "Mystery Booster Pack", note: "Packs & Battles count 1.0x" },
-                { img: "/img/Mega_vault_tBtgVyFSL.png", name: "Mega Vault Pack", tag: "High Roller Booster", note: "Packs & Battles count 1.0x" },
-                { img: "/img/temple_run_a88GzufHW.png", name: "Temple Run Pack", tag: "Physical Card Drops", note: "Packs & Battles count 1.0x" }
+                {
+                  img: "/img/sr-1.webp",
+                  name: "Cases & Case Battles",
+                  tag: "100% Stake Weight (1.0×)",
+                  note: "Case Battles always count unless cancelled"
+                },
+                {
+                  img: "/img/sr-2.webp",
+                  name: "RbxWin Originals",
+                  tag: "Upgrader · Mines · Chicken · Keno",
+                  note: "Settled bets count at ≥ 1.25× multiplier"
+                },
+                {
+                  img: "/img/sr-3.webp",
+                  name: "Blackjack & Table",
+                  tag: "20% Stake Weight (0.2×)",
+                  note: "Blackjack counts one-fifth of settled stake"
+                }
               ].map((p, idx) => (
-                <div key={idx} style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "14px",
-                  padding: "10px 14px",
-                  background: "rgba(255, 255, 255, 0.03)",
-                  borderRadius: "12px",
-                  border: "1px solid rgba(255, 255, 255, 0.06)"
-                }}>
-                  <img src={p.img} alt={p.name} style={{ width: "44px", height: "68px", objectFit: "contain", borderRadius: "4px", filter: "drop-shadow(0 6px 14px rgba(0,132,255,0.4))" }} />
+                <div
+                  key={idx}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "14px",
+                    padding: "10px 14px",
+                    background: "rgba(255, 255, 255, 0.03)",
+                    borderRadius: "12px",
+                    border: "1px solid rgba(255, 255, 255, 0.06)"
+                  }}
+                >
+                  <img
+                    src={p.img}
+                    alt={p.name}
+                    style={{
+                      width: "48px",
+                      height: "64px",
+                      objectFit: "cover",
+                      borderRadius: "8px",
+                      filter: "drop-shadow(0 6px 14px rgba(0,132,255,0.4))"
+                    }}
+                  />
                   <div>
                     <b style={{ color: "#fff", fontSize: "14px", display: "block" }}>{p.name}</b>
                     <span style={{ fontSize: "12px", color: "#38bdf8", fontWeight: 700 }}>{p.tag}</span>
@@ -2414,28 +2552,29 @@ export function LeaderboardPage({ boards: e }: { boards: Record<string, BoardDat
 
       <section className="section tight">
         <div className="shell">
-          {}
-          <Kd key={n.key} board={board} s={n} />
+          <Kd board={board} s={n} />
 
-          {}
-          <div style={{
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: "14px",
-            marginBottom: "16px",
-            padding: "16px 20px",
-            background: "rgba(10, 17, 24, 0.6)",
-            border: "1px solid var(--line)",
-            borderRadius: "16px"
-          }}>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "14px",
+              marginTop: "28px",
+              marginBottom: "16px",
+              padding: "16px 20px",
+              background: "rgba(10, 17, 24, 0.6)",
+              border: "1px solid var(--line)",
+              borderRadius: "16px"
+            }}
+          >
             <div style={{ position: "relative", flex: "1", minWidth: "240px", maxWidth: "420px" }}>
               <input
                 type="text"
-                placeholder="Search username or rank (e.g., Ch****99)..."
+                placeholder="Search RbxWin username or rank..."
                 value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
+                onChange={ev => setSearchQuery(ev.target.value)}
                 style={{
                   width: "100%",
                   padding: "10px 38px 10px 14px",
@@ -2473,20 +2612,26 @@ export function LeaderboardPage({ boards: e }: { boards: Record<string, BoardDat
             </div>
           </div>
 
-          {}
-          <div className="table rv" key={n.key + "t"}>
+          <div className="table rv">
             <div className="tr th">
               <span>Place</span>
-              <span>Player Username</span>
-              <span className="r">Wager Volume</span>
-              <span className="r">Prize / Reward</span>
+              <span>Player</span>
+              <span className="r">Wagered (Robux / USD)</span>
+              <span className="r">Prize</span>
             </div>
 
-            {remainingPlayers.length > 0 ? (
-              remainingPlayers.map(c => {
+            {filteredPlayers.length > 0 ? (
+              filteredPlayers.map(c => {
                 const isWinner = (c.prize || 0) > 0;
+                const barRatio =
+                  topLeaderWager > 0 ? Math.min(1, (c.wagered || 0) / topLeaderWager) : 0;
+
                 return (
-                  <div key={c.rank} className="tr" style={{ background: isWinner ? "rgba(0, 132, 255, 0.04)" : "transparent" }}>
+                  <div
+                    key={c.rank}
+                    className="tr"
+                    style={{ background: isWinner ? "rgba(0, 132, 255, 0.04)" : "transparent" }}
+                  >
                     <span className="rk tnum" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                       {c.rank === 1 ? (
                         <span style={{ background: "linear-gradient(135deg, #ffd700, #b8860b)", color: "#000", fontWeight: 900, fontSize: "11px", padding: "2px 8px", borderRadius: "6px" }}>
@@ -2507,22 +2652,51 @@ export function LeaderboardPage({ boards: e }: { boards: Record<string, BoardDat
 
                     <span className="pl">
                       <Qd p={c} size={32} />
-                      <b title={c.name} style={{ fontSize: "14px", color: "#fff" }}>{c.name}</b>
+                      <b
+                        title={c.name}
+                        style={{
+                          fontSize: "14px",
+                          color: c.hidden ? "var(--mute)" : "#fff",
+                          fontStyle: c.hidden ? "italic" : "normal"
+                        }}
+                      >
+                        {c.name}
+                      </b>
                     </span>
 
                     <span className="r wg">
-                      <Ge v={c.wagered} unit={n.unit} dec={2} />
+                      <span>
+                        <Ge v={c.wagered} unit="robux" dec={0} usd={c.wageredUsd} usdDec={2} />
+                      </span>
                       <i
                         className="bar"
-                        style={{ "--w": Math.min(100, Math.round((c.wagered / topLeaderWager) * 100)) } as any}
+                        style={{ "--w": barRatio } as React.CSSProperties}
                         aria-hidden="true"
                       />
                     </span>
 
-                    <span className={"r pz"}>
+                    <span className={"r pz" + (isWinner ? "" : " none")}>
                       {isWinner ? (
-                        <span style={{ color: "#38bdf8", fontWeight: 800, background: "rgba(56, 189, 248, 0.12)", padding: "4px 10px", borderRadius: "8px", fontSize: "13px" }}>
-                          <Ge v={c.prize} unit={n.unit} />
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            flexDirection: "column",
+                            alignItems: "flex-end",
+                            color: "#38bdf8",
+                            fontWeight: 800,
+                            background: "rgba(56, 189, 248, 0.12)",
+                            padding: "4px 10px",
+                            borderRadius: "8px",
+                            fontSize: "13px",
+                            lineHeight: 1.25
+                          }}
+                        >
+                          <Ge v={c.prize} unit="robux" dec={0} />
+                          {c.prizeUsd !== undefined && (
+                            <small style={{ fontSize: "10.5px", color: "var(--mute)", fontWeight: 600 }}>
+                              {formatUsd(c.prizeUsd, 2)}
+                            </small>
+                          )}
                         </span>
                       ) : (
                         <span style={{ color: "var(--mute)" }}>—</span>
@@ -2534,24 +2708,34 @@ export function LeaderboardPage({ boards: e }: { boards: Record<string, BoardDat
             ) : (
               <div style={{ padding: "40px 20px", textAlign: "center", color: "var(--mute)" }}>
                 {searchQuery ? (
-                  <>No players found matching "<b>{searchQuery}</b>"</>
+                  <>
+                    No players found matching "<b>{searchQuery}</b>"
+                  </>
+                ) : board.loading ? (
+                  <>Loading live standings from RbxWin...</>
                 ) : (
-                  <>No contenders recorded yet in this round. Standings update every 5 minutes!</>
+                  <>No bets recorded yet in this round. Standings update every minute!</>
                 )}
               </div>
             )}
           </div>
 
           <p className="fine rv">
-            Names are masked for privacy. Standings come straight from {n.name}'s affiliate data for code Max.
-            {isPacky && " Wagers are weighted 0.5x for Keno/Upgrader and 1.0x for Packs/Battles via Endpoint 2."}
+            Private profiles appear as "Hidden". Standings sync directly from{" "}
+            <a href={pageUrl} target="_blank" rel="noreferrer" style={{ color: "#38bdf8", textDecoration: "underline" }}>
+              rbxwin.gg/lb/maxs
+            </a>{" "}
+            for code <b>{code}</b> (1 Robux = ${(usdPer1000 / 1000).toFixed(3)} USD · {formatUsd(usdPer1000, 2)} per 1,000 R$).
+            {board.prizesPaidBy === "streamer"
+              ? ` Prizes are paid by ${streamerName}, not by RbxWin.`
+              : " Prizes are credited automatically to winners' RbxWin balances after the leaderboard ends."}
           </p>
         </div>
       </section>
 
       {showRules && (
         <Av title={`${n.name} leaderboard rules`} onClose={() => setShowRules(false)}>
-          <Uv s={n} />
+          <Uv s={n} board={board} />
         </Av>
       )}
     </div>
@@ -2559,7 +2743,16 @@ export function LeaderboardPage({ boards: e }: { boards: Record<string, BoardDat
 }
 
 export function Yd({ id: e }: { id: string }) {
-  if (e === "rain-free-cases") {
+  if (e === "rbx-lb") {
+    return (
+      <div className="art art-wager" aria-hidden="true">
+        {[0.35, 0.55, 0.75, 1].map((t, n) => (
+          <i key={n} style={{ "--h": t, "--i": n } as React.CSSProperties} />
+        ))}
+      </div>
+    );
+  }
+  if (e === "rbx-cases") {
     return (
       <div className="art art-buy" aria-hidden="true" style={{ background: "linear-gradient(135deg, rgba(18,170,255,0.2), rgba(229,254,0,0.15))", borderColor: "#12AAFF" }}>
         <span className="gift">🎁</span>
@@ -2569,116 +2762,36 @@ export function Yd({ id: e }: { id: string }) {
       </div>
     );
   }
-  if (e === "rain-depo-bonus") {
+  if (e === "rbx-originals") {
     return (
-      <div className="art art-match" aria-hidden="true" style={{ borderColor: "#E5FE00" }}>
-        <b style={{ color: "#E5FE00" }}>+5%</b>
-        <span>DEPO BONUS</span>
+      <div className="art art-match" aria-hidden="true" style={{ borderColor: "#0084FF" }}>
+        <b style={{ color: "#38bdf8" }}>1.25×</b>
+        <span>ORIGINALS</span>
       </div>
     );
   }
-  if (e === "packy-vip-transfer") {
+  if (e === "rbx-payouts") {
     return (
-      <div className="art art-signup" aria-hidden="true" style={{ background: "linear-gradient(135deg, rgba(255,215,0,0.15), rgba(0,132,255,0.15))" }}>
+      <div className="art art-signup" aria-hidden="true" style={{ background: "linear-gradient(135deg, rgba(56,189,248,0.18), rgba(139,61,255,0.18))" }}>
         <span className="tag-card">
-          <small>POKÉMON CARD</small>
-          <b style={{ color: "#fbbf24" }}>VIP TRANSFER</b>
+          <small>ROBUX POOL</small>
+          <b style={{ color: "#fbbf24" }}>AUTO PAY</b>
         </span>
       </div>
     );
   }
-  if (e === "packy-lb") {
-    return (
-      <div className="art art-match" aria-hidden="true" style={{ borderColor: "#0084FF" }}>
-        <b style={{ color: "#38bdf8" }}>$100</b>
-        <span>PACKY LB</span>
-      </div>
-    );
-  }
-  if (e === "packy-rakeback") {
-    return (
-      <div className="art art-match" aria-hidden="true">
-        <b style={{ color: "#38bdf8" }}>0.5%</b>
-        <span>RAKEBACK</span>
-      </div>
-    );
-  }
-  if (e === "packy-lossback") {
+  if (e === "rbx-daily") {
     return (
       <div className="art art-loss" aria-hidden="true">
-        <span className="coin c1">10%</span>
+        <span className="coin c1">R$</span>
         <span className="coin c2">$</span>
-        <span className="coin c3">PKY</span>
+        <span className="coin c3">MAX</span>
       </div>
     );
   }
-
-  return e === "lossback" ? (
-    <div className="art art-loss" aria-hidden="true">
-      <span className="coin c1">20%</span>
-      <span className="coin c2">$</span>
-      <span className="coin c3">MAX</span>
-      <svg viewBox="0 0 120 120" className="loop">
-        <path
-          d="M96 60a36 36 0 1 1-10.5-25.5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="7"
-          strokeLinecap="round"
-        />
-        <path
-          d="M88 20v17H71"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </div>
-  ) : e === "monthly-lb" ? (
-    <div className="art art-match" aria-hidden="true">
-      <b>$75</b>
-      <span>WEEKLY RACE</span>
-    </div>
-  ) : e === "rakeback" ? (
-    <div className="art art-match" aria-hidden="true">
-      <b>RAKE</b>
-      <span>BOOSTED</span>
-    </div>
-  ) : e === "boosted-bonuses" ? (
-    <div className="art art-match" aria-hidden="true">
-      <b>BOOST</b>
-      <span>WK / MO</span>
-    </div>
-  ) : e === "vip-host" ? (
-    <div className="art art-signup" aria-hidden="true">
-      <span className="tag-card">
-        <small>VIP HOST</small>
-        <b>RELOAD</b>
-      </span>
-    </div>
-  ) : e === "deposit-match" ? (
-    <div className="art art-match" aria-hidden="true">
-      <b>100%</b>
-      <span>DEPOSIT</span>
-    </div>
-  ) : e === "free-spins" ? (
+  return (
     <div className="art art-buy" aria-hidden="true">
       <span className="gift">🎰</span>
-      <span className="spark s1">✦</span>
-      <span className="spark s2">✦</span>
-      <span className="spark s3">✦</span>
-    </div>
-  ) : e === "weekly-race" ? (
-    <div className="art art-wager" aria-hidden="true">
-      {[0.35, 0.55, 0.75, 1].map((t, n) => (
-        <i key={n} style={{ "--h": t, "--i": n } as any} />
-      ))}
-    </div>
-  ) : (
-    <div className="art art-buy" aria-hidden="true">
-      <span className="gift">🎁</span>
       <span className="spark s1">✦</span>
       <span className="spark s2">✦</span>
       <span className="spark s3">✦</span>
@@ -2691,7 +2804,7 @@ export function Bv({ b: e, i: t }: { b: any; i: number }) {
   return (
     <article
       className={"bonus rv b-" + e.id}
-      style={{ "--d": `${t * 70}ms` } as any}
+      style={{ "--d": `${t * 70}ms` } as React.CSSProperties}
       ref={n}
     >
       <Yd id={e.id} />
@@ -2705,15 +2818,17 @@ export function Bv({ b: e, i: t }: { b: any; i: number }) {
   );
 }
 
-export function RewardsPage() {
-  const e = Be.packy;
-  const [packyVip, packyLb, ...otherBonuses] = av.filter(b => !b.id.startsWith("rain"));
+export function RewardsPage({ boards }: { boards?: Record<string, BoardData> }) {
+  const e = Be.rbxwin;
+  const board = boards?.rbxwin || rbxwinBoard;
+  const code = board.streamer?.code || I.code;
+  const pageUrl = board.streamer?.page || I.rbxwin;
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   return (
     <div
       className="page bn"
-      style={{ "--ac": e.accent, "--ac-ink": e.accentInk } as any}
+      style={{ "--ac": e.accent, "--ac-ink": e.accentInk } as React.CSSProperties}
     >
       <section className="bn-hero">
         <img
@@ -2738,220 +2853,118 @@ export function RewardsPage() {
           </div>
           <div className="bn-copy">
             <span className="kicker" style={{ display: "inline-flex", alignItems: "center", gap: "10px", background: "rgba(0,132,255,0.12)", border: "1px solid rgba(0,132,255,0.3)", padding: "6px 16px", borderRadius: "20px" }}>
-              <img src="/img/image-8.png" alt="packy.gg" style={{ height: "18px", objectFit: "contain" }} />
-              <span style={{ color: "#38bdf8", fontWeight: 700 }}>Code Max</span>
+              <RbxWinBadge size="sm" />
+              <span style={{ color: "#38bdf8", fontWeight: 700 }}>Code {code}</span>
             </span>
             <h1>
               VIP <span className="glow-t">REWARDS & VAULT</span>
             </h1>
             <p className="bn-loss" style={{ maxWidth: "680px", margin: "12px auto 20px" }}>
-              Claim the <b>$100 Leaderboard, 0.5% Rakeback, Lossback & Pokémon Card VIP Transfers</b> on packy.gg with affiliate code <b>Max</b>!
+              Compete in the <b>Live RbxWin Robux Leaderboard, Case Battles & Community Drops</b> on rbxwin.gg with code <b>{code}</b>!
             </p>
             <div className="hero-cta" style={{ justifyContent: "center", flexWrap: "wrap", gap: "12px" }}>
-              <Ao big={true} code="Max" />
+              <Ao big={true} code={code} />
               <a
                 className="btn primary"
-                href={I.packy}
+                href={pageUrl}
                 target="_blank"
                 rel="noreferrer"
                 style={{ background: "linear-gradient(135deg, #0084FF, #38BDF8)", color: "#fff", fontWeight: 800, padding: "12px 24px" }}
               >
-                Play on packy.gg {A.arrow}
+                Play on rbxwin.gg {A.arrow}
               </a>
-              <Link className="btn ghost" to="/leaderboards/packy" style={{ borderRadius: "12px", padding: "12px 24px" }}>
-                $100 Leaderboard
+              <Link className="btn ghost" to="/leaderboard" style={{ borderRadius: "12px", padding: "12px 24px" }}>
+                Live Leaderboard
               </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Featured Partner Hub */}
       <section className="section tight">
         <div className="shell">
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "24px", marginBottom: "36px" }}>
-            {/* PACKY.GG CARD */}
-            <div style={{
-              background: "linear-gradient(180deg, rgba(0, 132, 255, 0.08) 0%, rgba(10, 22, 40, 0.85) 100%)",
-              border: "1px solid rgba(0, 132, 255, 0.4)",
-              borderRadius: "20px",
-              padding: "28px",
-              boxShadow: "0 12px 36px rgba(0,0,0,0.4)",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between"
-            }}>
+          <div style={{ maxWidth: "760px", margin: "0 auto 36px" }}>
+            <div
+              style={{
+                background: "linear-gradient(180deg, rgba(0, 132, 255, 0.08) 0%, rgba(10, 22, 40, 0.85) 100%)",
+                border: "1px solid rgba(0, 132, 255, 0.4)",
+                borderRadius: "20px",
+                padding: "28px",
+                boxShadow: "0 12px 36px rgba(0,0,0,0.4)",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between"
+              }}
+            >
               <div>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" }}>
-                  <img src="/img/image-8.png" alt="packy.gg" style={{ height: "28px", objectFit: "contain" }} />
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px", flexWrap: "wrap", gap: "10px" }}>
+                  <RbxWinBadge size="md" />
                   <span style={{ background: "rgba(56,189,248,0.15)", border: "1px solid #38bdf8", color: "#38bdf8", padding: "4px 12px", borderRadius: "20px", fontSize: "12px", fontWeight: 800 }}>
-                    CODE: MAX
+                    CODE: {code}
                   </span>
                 </div>
                 <h3 style={{ fontSize: "22px", fontWeight: 900, color: "#fff", marginBottom: "8px" }}>
-                  $100 Board + VIP Transfer & Pokémon Cards
+                  {board.title || "Official MAXS Robux Leaderboard"} & Rewards Hub
                 </h3>
                 <p style={{ color: "var(--mute)", fontSize: "14.5px", lineHeight: 1.6, marginBottom: "20px" }}>
-                  Play under code <b style={{ color: "#38bdf8" }}>Max</b> on packy.gg to earn <b>0.5% instant rakeback</b>, <b>4%-10% weekly lossback</b>, compete in the $100 Leaderboard, and receive <b>physical Pokémon cards</b> shipped at $25k wager!
+                  Play under code <b style={{ color: "#38bdf8" }}>{code}</b> on <b>rbxwin.gg</b> across Roblox Cases, live Case Battles, Upgrader, Mines, Chicken, Slide, Keno, Limbo, Coinflip, and Blackjack to climb the live Robux leaderboard!
                 </p>
 
-                {/* Booster Pack Previews */}
-                <div style={{ display: "flex", gap: "12px", marginBottom: "20px", background: "rgba(0,0,0,0.25)", padding: "12px", borderRadius: "14px", border: "1px solid rgba(255,255,255,0.06)", justifyContent: "center", alignItems: "center" }}>
-                  <img src="/img/moonshine_kQTGwZ0AM.png" alt="Moonshine Booster Pack" style={{ height: "68px", width: "auto", objectFit: "contain", borderRadius: "4px", filter: "drop-shadow(0 4px 12px rgba(56,189,248,0.5))" }} />
-                  <img src="/img/Mega_vault_tBtgVyFSL.png" alt="Mega Vault Booster Pack" style={{ height: "68px", width: "auto", objectFit: "contain", borderRadius: "4px", filter: "drop-shadow(0 4px 12px rgba(0,132,255,0.5))" }} />
-                  <img src="/img/temple_run_a88GzufHW.png" alt="Temple Run Booster Pack" style={{ height: "68px", width: "auto", objectFit: "contain", borderRadius: "4px", filter: "drop-shadow(0 4px 12px rgba(168,85,247,0.5))" }} />
-                </div>
-
-                {/* VIP Feature Pills */}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "24px" }}>
-                  <div style={{ background: "rgba(0,0,0,0.25)", padding: "10px 14px", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.06)" }}>
-                    <div style={{ fontSize: "11px", color: "var(--mute)", textTransform: "uppercase" }}>Instant Rakeback</div>
-                    <div style={{ fontSize: "16px", fontWeight: 800, color: "#38bdf8" }}>0.5% Rakeback</div>
-                  </div>
-                  <div style={{ background: "rgba(0,0,0,0.25)", padding: "10px 14px", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.06)" }}>
-                    <div style={{ fontSize: "11px", color: "var(--mute)", textTransform: "uppercase" }}>Weekly Lossback</div>
-                    <div style={{ fontSize: "16px", fontWeight: 800, color: "#E5FE00" }}>4% – 10% Back</div>
-                  </div>
-                  <div style={{ background: "rgba(0,0,0,0.25)", padding: "10px 14px", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.06)" }}>
-                    <div style={{ fontSize: "11px", color: "var(--mute)", textTransform: "uppercase" }}>Physical Reward</div>
-                    <div style={{ fontSize: "15px", fontWeight: 800, color: "#fff" }}>Pokémon Cards</div>
-                  </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "10px", marginBottom: "24px" }}>
                   <div style={{ background: "rgba(0,0,0,0.25)", padding: "10px 14px", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.06)" }}>
                     <div style={{ fontSize: "11px", color: "var(--mute)", textTransform: "uppercase" }}>Race Prize Pool</div>
-                    <div style={{ fontSize: "16px", fontWeight: 800, color: "#38bdf8" }}>$100 (25% NGR)</div>
+                    <div style={{ fontSize: "16px", fontWeight: 800, color: "#38bdf8" }}>
+                      {board.pool > 0 ? `R$${nr(board.pool)} (${formatUsd(board.poolUsd, 0)})` : "Live Robux Pool"}
+                    </div>
+                  </div>
+                  <div style={{ background: "rgba(0,0,0,0.25)", padding: "10px 14px", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.06)" }}>
+                    <div style={{ fontSize: "11px", color: "var(--mute)", textTransform: "uppercase" }}>Cases & Battles</div>
+                    <div style={{ fontSize: "16px", fontWeight: 800, color: "#E5FE00" }}>1.0× Weight</div>
+                  </div>
+                  <div style={{ background: "rgba(0,0,0,0.25)", padding: "10px 14px", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.06)" }}>
+                    <div style={{ fontSize: "11px", color: "var(--mute)", textTransform: "uppercase" }}>Standings Sync</div>
+                    <div style={{ fontSize: "15px", fontWeight: 800, color: "#fff" }}>Every 30 Secs</div>
+                  </div>
+                  <div style={{ background: "rgba(0,0,0,0.25)", padding: "10px 14px", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.06)" }}>
+                    <div style={{ fontSize: "11px", color: "var(--mute)", textTransform: "uppercase" }}>Affiliate Code</div>
+                    <div style={{ fontSize: "16px", fontWeight: 800, color: "#38bdf8" }}>{code}</div>
                   </div>
                 </div>
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
                 <a
                   className="btn solid"
-                  href={I.packy}
+                  href={pageUrl}
                   target="_blank"
                   rel="noreferrer"
-                  style={{ background: "linear-gradient(135deg, #0084FF, #38BDF8)", color: "#fff", fontWeight: 800, textAlign: "center", justifyContent: "center", width: "100%", padding: "14px" }}
+                  style={{ background: "linear-gradient(135deg, #0084FF, #38BDF8)", color: "#fff", fontWeight: 800, textAlign: "center", justifyContent: "center", flex: "1 1 220px", padding: "14px" }}
                 >
-                  Play on packy.gg {A.arrow}
-                </a>
-                <a
-                  className="btn line"
-                  href={I.discord}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ textAlign: "center", justifyContent: "center", width: "100%", padding: "10px" }}
-                >
-                  {A.discord} Claim VIP Transfer in Discord
-                </a>
-              </div>
-            </div>
-
-            {/* RAIN.GG CARD */}
-            <div style={{
-              background: "linear-gradient(180deg, rgba(0, 132, 255, 0.08) 0%, rgba(10, 22, 40, 0.85) 100%)",
-              border: "1px solid rgba(0, 132, 255, 0.4)",
-              borderRadius: "20px",
-              padding: "28px",
-              boxShadow: "0 12px 36px rgba(0,0,0,0.4)",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between"
-            }}>
-              <div>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" }}>
-                  <img src="/img/IMG_eb918c47-61dd-480d-92d5-29d6010d1c08.png" alt="rain.gg" style={{ height: "28px", objectFit: "contain" }} />
-                  <span style={{ background: "rgba(56,189,248,0.15)", border: "1px solid #38bdf8", color: "#38bdf8", padding: "4px 12px", borderRadius: "20px", fontSize: "12px", fontWeight: 800 }}>
-                    CODE: MAXS
-                  </span>
-                </div>
-                <h3 style={{ fontSize: "22px", fontWeight: 900, color: "#fff", marginBottom: "8px" }}>
-                  3 Free Cases + 5% Deposit Bonus
-                </h3>
-                <p style={{ color: "var(--mute)", fontSize: "14.5px", lineHeight: 1.6, marginBottom: "20px" }}>
-                  Sign up on <b>rain.gg</b> with referral code <b style={{ color: "#38bdf8" }}>Maxs</b> to unlock <b>3 free welcome cases</b> instantly with zero deposit required! Plus get a <b>5% extra cash bonus</b> on every deposit.
-                </p>
-
-                {/* Official Rain Free Cases */}
-                <div style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr 1fr",
-                  gap: "12px",
-                  marginBottom: "20px",
-                  background: "radial-gradient(ellipse at center, rgba(0, 132, 255, 0.18) 0%, rgba(5, 15, 30, 0.75) 100%)",
-                  padding: "14px",
-                  borderRadius: "16px",
-                  border: "1px solid rgba(56, 189, 248, 0.35)",
-                  alignItems: "center",
-                  boxShadow: "inset 0 0 20px rgba(0, 132, 255, 0.15)"
-                }}>
-                  <div style={{ textAlign: "center" }}>
-                    <img src="/img/rain.png" alt="Rain Loot Box" style={{ height: "64px", width: "auto", objectFit: "contain", margin: "0 auto", filter: "drop-shadow(0 6px 14px rgba(56,189,248,0.8))" }} />
-                    <span style={{ display: "block", fontSize: "10.5px", fontWeight: 800, color: "#38bdf8", marginTop: "4px" }}>Rain Box</span>
-                  </div>
-                  <div style={{ textAlign: "center" }}>
-                    <img src="/img/drizzle.png" alt="Drizzle Case" style={{ height: "64px", width: "auto", objectFit: "contain", margin: "0 auto", filter: "drop-shadow(0 6px 14px rgba(56,189,248,0.6))" }} />
-                    <span style={{ display: "block", fontSize: "10.5px", fontWeight: 800, color: "#fff", marginTop: "4px" }}>Drizzle Case</span>
-                  </div>
-                  <div style={{ textAlign: "center" }}>
-                    <img src="/img/jelly.png" alt="Jelly Case" style={{ height: "64px", width: "auto", objectFit: "contain", margin: "0 auto", filter: "drop-shadow(0 6px 14px rgba(236,72,153,0.6))" }} />
-                    <span style={{ display: "block", fontSize: "10.5px", fontWeight: 800, color: "#fff", marginTop: "4px" }}>Jelly Case</span>
-                  </div>
-                </div>
-
-                {/* Feature Pills */}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "24px" }}>
-                  <div style={{ background: "rgba(0,0,0,0.25)", padding: "10px 14px", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.06)" }}>
-                    <div style={{ fontSize: "11px", color: "var(--mute)", textTransform: "uppercase" }}>Welcome Gift</div>
-                    <div style={{ fontSize: "16px", fontWeight: 800, color: "#38bdf8" }}>3 Free Cases</div>
-                  </div>
-                  <div style={{ background: "rgba(0,0,0,0.25)", padding: "10px 14px", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.06)" }}>
-                    <div style={{ fontSize: "11px", color: "var(--mute)", textTransform: "uppercase" }}>Deposit Match</div>
-                    <div style={{ fontSize: "16px", fontWeight: 800, color: "#E5FE00" }}>+5% Extra</div>
-                  </div>
-                  <div style={{ background: "rgba(0,0,0,0.25)", padding: "10px 14px", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.06)" }}>
-                    <div style={{ fontSize: "11px", color: "var(--mute)", textTransform: "uppercase" }}>Instant Cashout</div>
-                    <div style={{ fontSize: "15px", fontWeight: 800, color: "#fff" }}>Crypto & CS2</div>
-                  </div>
-                  <div style={{ background: "rgba(0,0,0,0.25)", padding: "10px 14px", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.06)" }}>
-                    <div style={{ fontSize: "11px", color: "var(--mute)", textTransform: "uppercase" }}>No Deposit Needed</div>
-                    <div style={{ fontSize: "16px", fontWeight: 800, color: "#38bdf8" }}>Free To Claim</div>
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                <a
-                  className="btn solid"
-                  href="https://rain.gg/r/Maxs"
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ background: "linear-gradient(135deg, #0084FF, #0052D4)", color: "#fff", fontWeight: 800, textAlign: "center", justifyContent: "center", width: "100%", padding: "14px" }}
-                >
-                  Play on rain.gg {A.arrow}
+                  Play on rbxwin.gg {A.arrow}
                 </a>
                 <Link
                   className="btn line"
-                  to="/leaderboards/rain"
-                  style={{ textAlign: "center", justifyContent: "center", width: "100%", padding: "10px" }}
+                  to="/leaderboard"
+                  style={{ textAlign: "center", justifyContent: "center", flex: "1 1 220px", padding: "14px" }}
                 >
-                  View rain.gg Leaderboard
+                  View Live Leaderboard {A.arrow}
                 </Link>
               </div>
             </div>
           </div>
 
           <div className="bonus-grid">
-            {otherBonuses.map((r, l) => (
+            {av.map((r, l) => (
               <Bv key={r.id} b={r} i={l} />
             ))}
           </div>
         </div>
       </section>
 
-      {/* Three steps */}
       <section className="section">
         <div className="shell">
           <_r
-            kicker="HOW TO CLAIM"
+            kicker="HOW TO COMPETE"
             title="THREE SIMPLE STEPS TO"
             glow="START"
             center={true}
@@ -2959,27 +2972,27 @@ export function RewardsPage() {
           <ol className="steps rv">
             <li>
               <span className="st-n">01</span>
-              <b>Sign Up with Code</b>
+              <b>Redeem Code {code}</b>
               <p>
-                Use code <b style={{ color: "#38bdf8" }}>Max</b> on packy.gg for the $100 leaderboard, rakeback, lossback, and VIP transfer rewards.
+                Sign up on rbxwin.gg or enter affiliate code <b style={{ color: "#38bdf8" }}>{code}</b> so every eligible wager is linked to our leaderboard.
               </p>
-              <a href={I.packy} target="_blank" rel="noreferrer">
-                packy.gg (Code Max) {A.arrow}
+              <a href={pageUrl} target="_blank" rel="noreferrer">
+                rbxwin.gg/lb/maxs {A.arrow}
               </a>
             </li>
             <li>
               <span className="st-n">02</span>
-              <b>Play & Climb Leaderboard</b>
+              <b>Play Cases & Originals</b>
               <p>
-                Every wager under code Max automatically qualifies you for the $100 Packy Leaderboard (25% NGR) & instant rakeback!
+                Open Roblox Cases, battle other players live, or play RbxWin Originals—standings update automatically every 30 seconds!
               </p>
-              <Link to="/leaderboards/packy">See $100 Leaderboard {A.arrow}</Link>
+              <Link to="/leaderboard">See Live Standings {A.arrow}</Link>
             </li>
             <li>
               <span className="st-n">03</span>
-              <b>Claim Discord Perks</b>
+              <b>Collect Robux Prizes</b>
               <p>
-                Open a VIP Claim ticket in Discord to transfer your level from other sites, request lossback payouts, and register for Pokémon card delivery!
+                Finish in the paid places to receive your Robux share, and join our Discord for community events and stream drops!
               </p>
               <a href={I.discord} target="_blank" rel="noreferrer">
                 Join Discord {A.arrow}
@@ -2989,10 +3002,9 @@ export function RewardsPage() {
         </div>
       </section>
 
-      {/* FAQ Accordion */}
       <section className="section">
         <div className="shell">
-          <_r kicker="FREQUENTLY ASKED" title="REWARDS & VIP" glow="FAQ" center={true} />
+          <_r kicker="FREQUENTLY ASKED" title="RBXWIN & LEADERBOARD" glow="FAQ" center={true} />
           <div style={{ maxWidth: "800px", margin: "32px auto 0", display: "grid", gap: "14px" }}>
             {maxFaq.map((faq, idx) => {
               const isOpen = openFaq === idx;
@@ -3137,9 +3149,10 @@ export function Wv() {
     setShowIntro(false);
   };
 
-  const e = useLocation(),
-    t = kv(),
-    n = Sv();
+  const e = useLocation();
+  const t = kv();
+  const { boards: n, refresh } = Sv();
+  const activeCode = n.rbxwin?.streamer?.code || I.code;
 
   useEffect(() => {
     if ("scrollRestoration" in history) {
@@ -3151,7 +3164,12 @@ export function Wv() {
     window.scrollTo({ top: 0, behavior: "instant" as any });
   }, [e.key]);
 
-  jv(e.pathname + JSON.stringify(Object.values(n).map(l => l.live)));
+  jv(
+    e.pathname +
+      JSON.stringify(
+        Object.values(n).map(l => `${l.status}-${l.players?.length || 0}-${l.loading}`)
+      )
+  );
 
   const r = useMemo(() => e.pathname.split("/")[1] || "home", [e.pathname]);
 
@@ -3164,17 +3182,17 @@ export function Wv() {
       {showIntro && <Intro onDone={handleIntroDone} />}
       <Nv />
       <Pv />
-      <Rv live={!!t.live} />
+      <Rv live={!!t.live} code={activeCode} />
       <main>
         <Routes>
-          <Route path="/" element={<HomePage boards={n} kick={t} />} />
-          <Route path="/leaderboard" element={<LeaderboardPage boards={n} />} />
-          <Route path="/leaderboards" element={<LeaderboardPage boards={n} />} />
-          <Route path="/leaderboards/:site" element={<LeaderboardPage boards={n} />} />
-          <Route path="/leaderboard/:site" element={<LeaderboardPage boards={n} />} />
-          <Route path="/rewards" element={<RewardsPage />} />
+          <Route path="/" element={<HomePage boards={n} kick={t} onExpire={refresh} />} />
+          <Route path="/leaderboard" element={<LeaderboardPage boards={n} onExpire={refresh} />} />
+          <Route path="/leaderboards" element={<LeaderboardPage boards={n} onExpire={refresh} />} />
+          <Route path="/leaderboards/:site" element={<LeaderboardPage boards={n} onExpire={refresh} />} />
+          <Route path="/leaderboard/:site" element={<LeaderboardPage boards={n} onExpire={refresh} />} />
+          <Route path="/rewards" element={<RewardsPage boards={n} />} />
           <Route path="/bonuses" element={<Navigate to="/rewards" replace={true} />} />
-          <Route path="*" element={<HomePage boards={n} kick={t} />} />
+          <Route path="*" element={<HomePage boards={n} kick={t} onExpire={refresh} />} />
         </Routes>
       </main>
       <_v />
