@@ -1908,8 +1908,42 @@ export function Kd({ board: e }: { board: BoardData; s: SiteInfo }) {
   }
 
   const [n, r, l] = players;
-  const renderSeat = (a: Player | undefined, s: number) =>
-    a && (
+  const usdPer1000 = e.usdPer1000Robux || 10;
+  const renderSeat = (a: Player | undefined, s: number) => {
+    if (!a) {
+      const slotPrize = Number(e.prizes?.[s - 1] ?? 0);
+      const slotPrizeUsd =
+        slotPrize > 0 ? Number(((slotPrize / 1000) * usdPer1000).toFixed(2)) : null;
+      return (
+        <div key={s} className={"seat seat-open p" + s}>
+          <div className="seat-orb">
+            <PlanetSphere className="seat-planet">
+              <Qd p={{ rank: s, name: "?", hidden: true, wagered: 0, avatar: null }} size={64} />
+            </PlanetSphere>
+            <span className="seat-n">{s}</span>
+          </div>
+          <b className="seat-name" style={{ color: "var(--mute)" }}>
+            Open Spot
+          </b>
+          <span className="seat-w">
+            <small>Wagered</small>
+            <Ge v={0} unit="robux" dec={0} />
+            <small style={{ fontSize: "11px", color: "var(--dim)", letterSpacing: 0, textTransform: "none" }}>
+              {formatUsd(0, 2)}
+            </small>
+          </span>
+          <span className="seat-prize">
+            {slotPrize > 0 ? (
+              <Ge v={slotPrize} unit="robux" dec={0} usd={slotPrizeUsd} usdDec={0} />
+            ) : (
+              "Unclaimed"
+            )}
+          </span>
+        </div>
+      );
+    }
+
+    return (
       <div key={s} className={"seat p" + s}>
         <div className="seat-orb">
           <PlanetSphere className="seat-planet">
@@ -1942,6 +1976,7 @@ export function Kd({ board: e }: { board: BoardData; s: SiteInfo }) {
         </span>
       </div>
     );
+  };
 
   return (
     <div className="podium rv">
